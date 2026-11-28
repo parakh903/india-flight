@@ -32,7 +32,7 @@
         <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">Max 2 School Days</span>
       </div>
       <div class="flex items-center gap-2 text-xs">
-        <span class="relative flex h-2 w-2">
+        <span class="relative flex h-2 w-2 shrink-0">
           <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
           <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
         </span>
@@ -41,10 +41,9 @@
       </div>
     </div>
 
-    <!-- Main Comparison Table RIGHT AT THE TOP -->
+    <!-- Filter & Sort Bar + Full-Width Flight Cards -->
     <div class="bg-zinc-900 rounded-xl border border-zinc-800 shadow-sm overflow-hidden">
-      <!-- Integrated Filter & Sort Strip -->
-      <div class="px-3.5 py-2 bg-zinc-950/60 border-b border-zinc-800 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+      <div class="px-3.5 py-2.5 bg-zinc-950/60 border-b border-zinc-800 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
         <div class="flex flex-wrap items-center gap-1.5" id="filterBar">
           <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">All (6)</button>
           <button data-filter="zero-school" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white border border-teal-500 transition">≤2 School Days (3)</button>
@@ -53,38 +52,25 @@
           <button data-filter="short-layover" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">Fast Layover (&lt;4h)</button>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <label for="sortSelect" class="text-[11px] font-semibold text-zinc-400 uppercase">Sort:</label>
-          <select id="sortSelect" class="text-xs font-semibold bg-zinc-800 text-zinc-100 border border-zinc-700 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
-            <option value="price">Cheapest First</option>
-            <option value="duration">Fastest Outbound</option>
-            <option value="school">Least School Missed</option>
-          </select>
+        <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+          <span class="text-[10px] text-zinc-500 hidden sm:inline">Bar scale: 0h → 32h</span>
+          <div class="flex items-center gap-2">
+            <label for="sortSelect" class="text-[11px] font-semibold text-zinc-400 uppercase">Sort:</label>
+            <select id="sortSelect" class="text-xs font-semibold bg-zinc-800 text-zinc-100 border border-zinc-700 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
+              <option value="price">Cheapest First</option>
+              <option value="duration">Fastest Outbound</option>
+              <option value="school">Least School Missed</option>
+            </select>
+          </div>
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead>
-            <tr class="bg-zinc-950/70 border-b border-zinc-800 text-[11px] font-bold text-zinc-400 uppercase tracking-wider">
-              <th class="py-2.5 px-3.5 w-[215px]">Dates, Airline &amp; School</th>
-              <th class="py-2.5 px-3.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span>Going &amp; Return Flights (Arrival · Stop · Departure · 32h Bar · Prices)</span>
-                  <span class="font-normal text-[10px] text-zinc-500 hidden sm:inline">Bar scale: 0h → 32h</span>
-                </div>
-              </th>
-              <th class="py-2.5 px-3 text-center w-[105px]">Total Time</th>
-              <th class="py-2.5 px-3.5 text-right w-[150px]">Total Return (4 Pax)</th>
-            </tr>
-          </thead>
-          <tbody id="flightRows" class="text-sm">
-          </tbody>
-        </table>
+      <!-- Full-Width Stacked Cards (Zero Horizontal Scroll) -->
+      <div id="flightRows" class="divide-y-2 divide-zinc-800">
       </div>
     </div>
 
-    <!-- KPI Summary Strip BELOW Table -->
+    <!-- KPI Summary Strip BELOW Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
       <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase">Optimal Holiday Window</div>
@@ -521,7 +507,7 @@
       const bars = segments
         .map((seg) => {
           const pct = Math.max(2, (seg.hours / MAX_HOURS) * 100).toFixed(2);
-          return `<div style="width:${pct}%" class="${seg.color} h-5 flex items-center justify-center text-[10px] font-semibold text-white truncate px-1" title="${seg.label}">${seg.hours >= 2.8 ? seg.label : ''}</div>`;
+          return `<div style="width:${pct}%" class="${seg.color} h-5 flex items-center justify-center text-[10px] font-semibold text-white truncate px-1" title="${seg.label}">${seg.hours >= 2.2 ? seg.label : ''}</div>`;
         })
         .join('');
       return `
@@ -546,60 +532,73 @@
         return a.price - b.price;
       });
 
-      const tbody = document.getElementById('flightRows');
-      tbody.innerHTML = list.map((f, idx) => {
-        const groupBg = idx % 2 === 0 ? 'bg-zinc-900' : 'bg-zinc-900/50';
-        return `
-          <!-- Row 1: Going -->
-          <tr class="${groupBg} border-t-2 border-zinc-800">
-            <td rowspan="2" class="py-3 px-3.5 align-top border-r border-zinc-800">
-              <span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border ${f.badgeClass} mb-1">${f.badge}</span>
-              <div class="font-bold text-white text-xs">${f.departDate} ↔ ${f.returnDate}</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">${f.landSyd}</div>
-              <span class="inline-block mt-1.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${f.schoolClass}">${f.schoolLabel}</span>
-              <div class="mt-2 pt-2 border-t border-zinc-800">
-                <div class="font-semibold text-zinc-100 text-xs">${f.airlines}</div>
-                <div class="text-[11px] text-zinc-400 leading-snug mt-0.5">${f.ticketNote}</div>
-              </div>
-            </td>
+      const container = document.getElementById('flightRows');
+      container.innerHTML = list.map((f, idx) => {
+        const cardBg = idx % 2 === 0 ? 'bg-zinc-900' : 'bg-zinc-900/60';
+        const outTime = f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
+        const retTime = f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
 
-            <td class="py-2.5 px-3.5 align-top border-b border-dashed border-zinc-800">
-              <div class="flex items-start gap-3">
-                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-zinc-700 text-zinc-100 shrink-0 mt-0.5">Going</span>
-                <div class="flex-1 flex items-start justify-between gap-2">${makeRouteNodes(f.going.nodes)}</div>
+        return `
+          <div class="${cardBg} p-3.5 sm:p-4 space-y-3">
+            <!-- Card Header: Dates, School, Airlines on Left · Price on Right -->
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-2.5 border-b border-zinc-800">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border ${f.badgeClass}">${f.badge}</span>
+                  <span class="font-bold text-white text-sm">${f.departDate} ↔ ${f.returnDate}</span>
+                  <span class="text-xs text-zinc-400">· ${f.landSyd}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md border ${f.schoolClass}">${f.schoolLabel}</span>
+                </div>
+                <div class="text-xs text-zinc-300">
+                  <span class="font-semibold text-white">${f.airlines}</span>
+                  <span class="text-zinc-500 mx-1.5">·</span>
+                  <span class="text-zinc-400">${f.ticketNote}</span>
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-start gap-2 sm:gap-0 shrink-0 tabular-nums">
+                <div class="text-xl font-extrabold text-white leading-tight">${f.priceDisplay}</div>
+                <div class="text-xs font-semibold text-teal-400">${f.perPerson}</div>
+                <div class="text-[11px] text-zinc-400 hidden sm:block">${f.priceNote}</div>
+              </div>
+            </div>
+
+            <!-- Going Row (Full Width) -->
+            <div>
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
+                  <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-zinc-700 text-zinc-100 shrink-0 mt-0.5">Going</span>
+                  <div class="flex-1 flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-2 min-w-0">
+                    ${makeRouteNodes(f.going.nodes)}
+                  </div>
+                </div>
+                <div class="text-right tabular-nums shrink-0 pl-2 border-l border-zinc-800">
+                  <div class="text-sm font-bold text-white">${outTime}</div>
+                  <div class="text-[10px] font-semibold uppercase text-zinc-500">Out</div>
+                </div>
               </div>
               ${makeProportionalBar(f.going.segments)}
               <div class="text-[11px] font-medium text-teal-400 tabular-nums">${f.going.priceBreakdown}</div>
-            </td>
+            </div>
 
-            <td class="py-2.5 px-3 align-middle text-center tabular-nums border-l border-zinc-800 border-b border-dashed border-zinc-800">
-              <div class="text-sm font-bold text-white">${f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '')}</div>
-              <div class="text-[10px] font-semibold uppercase text-zinc-500">Out</div>
-            </td>
-
-            <td rowspan="2" class="py-3 px-3.5 align-middle text-right tabular-nums border-l border-zinc-800">
-              <div class="text-lg font-extrabold text-white">${f.priceDisplay}</div>
-              <div class="text-xs font-semibold text-teal-400">${f.perPerson}</div>
-              <div class="text-[11px] text-zinc-400 mt-0.5">${f.priceNote}</div>
-            </td>
-          </tr>
-
-          <!-- Row 2: Return -->
-          <tr class="${groupBg}">
-            <td class="py-2.5 px-3.5 align-top">
-              <div class="flex items-start gap-3">
-                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-teal-700 text-white shrink-0 mt-0.5">Return</span>
-                <div class="flex-1 flex items-start justify-between gap-2">${makeRouteNodes(f.ret.nodes)}</div>
+            <!-- Return Row (Full Width) -->
+            <div class="pt-2.5 border-t border-dashed border-zinc-800">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-start gap-2.5 sm:gap-3 flex-1 min-w-0">
+                  <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-teal-700 text-white shrink-0 mt-0.5">Return</span>
+                  <div class="flex-1 flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-2 min-w-0">
+                    ${makeRouteNodes(f.ret.nodes)}
+                  </div>
+                </div>
+                <div class="text-right tabular-nums shrink-0 pl-2 border-l border-zinc-800">
+                  <div class="text-sm font-bold text-teal-400">${retTime}</div>
+                  <div class="text-[10px] font-semibold uppercase text-zinc-500">Ret</div>
+                </div>
               </div>
               ${makeProportionalBar(f.ret.segments)}
               <div class="text-[11px] font-medium text-zinc-400 tabular-nums">${f.ret.priceBreakdown}</div>
-            </td>
-
-            <td class="py-2.5 px-3 align-middle text-center tabular-nums border-l border-zinc-800">
-              <div class="text-sm font-bold text-teal-400">${f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '')}</div>
-              <div class="text-[10px] font-semibold uppercase text-zinc-500">Ret</div>
-            </td>
-          </tr>
+            </div>
+          </div>
         `;
       }).join('');
     }
