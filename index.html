@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYD / WSI ↔ LKO July 2027 Return Flight Comparison Board</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-2.5 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-2.5">
+
+    <!-- Ultra-Compact Top Bar: Title + Tracker -->
+    <div class="bg-slate-900 text-white rounded-xl px-4 py-2.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight">SYD / WSI ↔ LKO (Return) · July 2027</h1>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-slate-700 text-slate-200">2 Adults + 2 Teens (14y)</span>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30">No Air India (AI / IX)</span>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-teal-500/20 text-teal-200 border border-teal-400/30">Max 2 School Days</span>
+      </div>
+      <div class="flex items-center gap-2 text-xs">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+        </span>
+        <span class="font-semibold text-emerald-300">Tracker Active:</span>
+        <span class="text-slate-300">Tue &amp; Fri (Daytime) · Last Checked 25 Nov 2026</span>
+      </div>
+    </div>
+
+    <!-- Main Comparison Table RIGHT AT THE TOP -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Integrated Filter & Sort Strip -->
+      <div class="px-3.5 py-2 bg-slate-50/80 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="filterBar">
+          <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">All (6)</button>
+          <button data-filter="zero-school" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white transition">≤2 School Days (3)</button>
+          <button data-filter="single" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Single Ticket</button>
+          <button data-filter="split" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Split via Delhi</button>
+          <button data-filter="short-layover" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">Fast Layover (&lt;4h)</button>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <label for="sortSelect" class="text-[11px] font-semibold text-slate-500 uppercase">Sort:</label>
+          <select id="sortSelect" class="text-xs font-semibold bg-white text-slate-800 border border-slate-200 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-teal-600">
+            <option value="price">Cheapest First</option>
+            <option value="duration">Fastest Outbound</option>
+            <option value="school">Least School Missed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+              <th class="py-2.5 px-3.5 w-[205px]">Dates, Airline &amp; School</th>
+              <th class="py-2.5 px-3.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span>Going &amp; Return Flights (Arrival · Stop · Departure · 32h Bar · Prices)</span>
+                  <span class="font-normal text-[10px] text-slate-400 hidden sm:inline">Bar scale: 0h → 32h</span>
+                </div>
+              </th>
+              <th class="py-2.5 px-3 text-center w-[105px]">Total Time</th>
+              <th class="py-2.5 px-3.5 text-right w-[145px]">Total Return (4 Pax)</th>
+            </tr>
+          </thead>
+          <tbody id="flightRows" class="text-sm">
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- KPI Summary Strip BELOW Table -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Optimal Holiday Window</div>
+        <div class="text-base font-bold text-slate-900 mt-0.5">Sat 3 – Sun 18 Jul</div>
+        <div class="text-xs text-slate-600">Lands SYD Mon 19 Jul · Tue 20 rest (1d)</div>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Cheapest Return (4 Pax)</div>
+        <div class="text-base font-bold text-emerald-700 mt-0.5 tabular-nums">$5,952 AUD</div>
+        <div class="text-xs text-slate-600">Split via DEL (3–18 Jul) · $1,488 / pp</div>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Cheapest Single Ticket</div>
+        <div class="text-base font-bold text-blue-700 mt-0.5 tabular-nums">$7,339 AUD</div>
+        <div class="text-xs text-slate-600">Sat 3 – Sun 18 Jul · 17.0h out · $1,835 / pp</div>
+      </div>
+      <div class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <div class="text-[11px] font-semibold text-slate-500 uppercase">Last Checked</div>
+        <div class="text-base font-bold text-teal-700 mt-0.5 tabular-nums">25 Nov 2026</div>
+        <div class="text-xs text-slate-600">Baseline logged · Book window Jan–Mar 2027</div>
+      </div>
+    </div>
+
+    <!-- Price History Panel from Google Sheet (History Log) -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Price History (4 Pax Total · AUD)</h2>
+          <p class="text-xs text-slate-500">Logged from Google Sheet History Log · Baseline captured 25 Nov 2026 (updates Tue &amp; Fri)</p>
+        </div>
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 self-start sm:self-auto">
+          1 Check Logged
+        </span>
+      </div>
+      <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+        <div class="lg:col-span-5">
+          <div class="relative h-52">
+            <canvas id="priceHistoryChart"></canvas>
+          </div>
+        </div>
+        <div class="lg:col-span-7 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase">
+                <th class="py-2 pr-3">Check Date</th>
+                <th class="py-2 px-3">Option</th>
+                <th class="py-2 px-3 text-center">School Days</th>
+                <th class="py-2 px-3 text-right">4 Pax (AUD)</th>
+                <th class="py-2 px-3 text-right">Per Person</th>
+                <th class="py-2 pl-3 text-right">vs Baseline</th>
+              </tr>
+            </thead>
+            <tbody id="historyRows" class="divide-y divide-slate-100 tabular-nums">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compact Legend Footer -->
+    <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-teal-600 inline-block"></span> Flying time</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-amber-500 inline-block"></span> Short/medium layover</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Long overnight layover</span>
+      </div>
+      <div>School count includes 1 rest day after landing in SYD · Term 2 ends Fri 2 Jul · Holidays 5–16 Jul · Dev Day Mon 19 Jul · Term 3 starts Tue 20 Jul</div>
+    </footer>
+
+  </div>
+
+  <script>
+    const MAX_HOURS = 32;
+
+    const FLIGHTS = [
+      {
+        id: 'split-3-18',
+        badge: 'BEST VALUE',
+        badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        departDate: 'Sat 3 Jul 2027',
+        returnDate: 'Sun 18 Jul 2027',
+        landSyd: 'Lands SYD Mon 19 Jul',
+        schoolMissedDays: 1,
+        schoolLabel: '1 school day (Tue 20 rest)',
+        schoolClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        ticketType: 'split',
+        airlines: 'Singapore Airlines + IndiGo',
+        ticketNote: 'Separate tickets · Re-check bags in DEL',
+        totalMinutes: 1776,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Sat 3 Jul', lines: ['7:25 AM dep'] },
+            { code: 'SIN', date: '', lines: ['~1:30 PM arr'], stop: '3h 10m stop', dep: '4:40 PM dep (SQ406)' },
+            { code: 'DEL', date: '', lines: ['8:05 PM arr'], stop: '11h 15m night', stopWarn: true, dep: 'Sun 4 Jul · 7:20 AM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['8:30 AM arr'] }
+          ],
+          totalHoursLabel: '29.6h door-to-door',
+          segments: [
+            { label: 'SYD→SIN 8.3h', hours: 8.25, color: 'bg-teal-600' },
+            { label: '3.2h SIN', hours: 3.17, color: 'bg-amber-500' },
+            { label: 'SIN→DEL 5.8h', hours: 5.75, color: 'bg-teal-600' },
+            { label: '11.3h DEL night', hours: 11.25, color: 'bg-rose-500' },
+            { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'SQ SYD↔DEL: $5,225 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sun 18 Jul', lines: ['12:55 PM dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['2:10 PM arr'], stop: '7h 35m buffer', dep: '9:45 PM dep (SQ403)' },
+            { code: 'SIN', date: 'Mon 19 Jul', lines: ['5:55 AM arr'], stop: '1h 10m+ stop', dep: '7:05 AM dep (SQ241)' },
+            { code: 'SYD', date: '', lines: ['~5:55–6:55 PM arr'] }
+          ],
+          totalHoursLabel: '~23.5h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '7.6h DEL', hours: 7.58, color: 'bg-amber-500' },
+            { label: 'DEL→SIN 5.7h', hours: 5.67, color: 'bg-teal-600' },
+            { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
+            { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $5,225 (SQ) + $727 (IndiGo) round-trip'
+        },
+        price: 5952,
+        priceDisplay: '$5,952',
+        perPerson: '$1,488 / pp return',
+        priceNote: '4 pax · Baseline (25 Nov)'
+      },
+      {
+        id: 'split-1-18',
+        badge: 'EARLY SPLIT',
+        badgeClass: 'bg-teal-100 text-teal-800 border-teal-200',
+        departDate: 'Thu 1 Jul 2027',
+        returnDate: 'Sun 18 Jul 2027',
+        landSyd: 'Lands SYD Mon 19 Jul',
+        schoolMissedDays: 2,
+        schoolLabel: '2 days (Fri 2 + Tue 20 rest)',
+        schoolClass: 'bg-amber-50 text-amber-800 border-amber-200',
+        ticketType: 'split',
+        airlines: 'Singapore Airlines + IndiGo',
+        ticketNote: 'Separate tickets · Avoids DEL overnight hotel',
+        totalMinutes: 1290,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Thu 1 Jul', lines: ['6:00 PM dep'] },
+            { code: 'SIN', date: 'Fri 2 Jul', lines: ['~12:20 AM arr'], stop: '~2h stop', dep: '2:25 AM dep (SQ402)' },
+            { code: 'DEL', date: '', lines: ['5:40 AM arr'], stop: '4h 15m buffer', dep: '9:55 AM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['11:05 AM arr'] }
+          ],
+          totalHoursLabel: '21.5h door-to-door',
+          segments: [
+            { label: 'SYD→SIN 8.3h', hours: 8.25, color: 'bg-teal-600' },
+            { label: '2h SIN', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'SIN→DEL 5.9h', hours: 5.92, color: 'bg-teal-600' },
+            { label: '4.3h DEL', hours: 4.25, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'SQ SYD↔DEL: $5,449 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sun 18 Jul', lines: ['12:55 PM dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['2:10 PM arr'], stop: '7h 35m buffer', dep: '9:45 PM dep (SQ403)' },
+            { code: 'SIN', date: 'Mon 19 Jul', lines: ['5:55 AM arr'], stop: '1h 10m+ stop', dep: '7:05 AM dep (SQ241)' },
+            { code: 'SYD', date: '', lines: ['~5:55–6:55 PM arr'] }
+          ],
+          totalHoursLabel: '~23.5h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '7.6h DEL', hours: 7.58, color: 'bg-amber-500' },
+            { label: 'DEL→SIN 5.7h', hours: 5.67, color: 'bg-teal-600' },
+            { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
+            { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $5,449 (SQ) + $727 (IndiGo) round-trip'
+        },
+        price: 6176,
+        priceDisplay: '$6,176',
+        perPerson: '$1,544 / pp return',
+        priceNote: '4 pax · Baseline (25 Nov)'
+      },
+      {
+        id: 'single-3-18',
+        badge: '1 DAY MISSED · SINGLE TICKET',
+        badgeClass: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        departDate: 'Sat 3 Jul 2027',
+        returnDate: 'Sun 18 Jul 2027',
+        landSyd: 'Lands SYD Mon 19 Jul',
+        schoolMissedDays: 1,
+        schoolLabel: '1 school day (Tue 20 rest)',
+        schoolClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · Out: clear immigration/customs in BLR (T2), drop bags at IndiGo transfer counter & shuttle to T1 (connection protected). Ret: bags checked straight through LKO → SYD.',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Sat 3 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Fastest 1-stop single-ticket option (only Tue 20 rest day missed)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sun 18 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Mon 19 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $7,339 single round-trip ticket (4 pax)'
+        },
+        price: 7339,
+        priceDisplay: '$7,339',
+        perPerson: '$1,835 / pp return',
+        priceNote: '4 pax · Baseline (25 Nov)'
+      },
+      {
+        id: 'single-5-20',
+        badge: 'REF · >2 SCHOOL DAYS',
+        badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
+        departDate: 'Mon 5 Jul 2027',
+        returnDate: 'Tue 20 Jul 2027',
+        landSyd: 'Lands SYD Wed 21 Jul',
+        schoolMissedDays: 3,
+        schoolLabel: '3 days (Tue 20–Thu 22 rest)',
+        schoolClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · Bags checked through',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Mon 5 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Single Qantas + IndiGo ticket (saves $1,068 vs Sat 3 Jul)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Tue 20 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Wed 21 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $6,271 single round-trip ticket (4 pax)'
+        },
+        price: 6271,
+        priceDisplay: '$6,271',
+        perPerson: '~$1,568 / pp return',
+        priceNote: '4 pax · Ref snapshot'
+      },
+      {
+        id: 'single-6-21',
+        badge: 'REF · MID-WEEK SHIFT',
+        badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
+        departDate: 'Tue 6 Jul 2027',
+        returnDate: 'Wed 21 Jul 2027',
+        landSyd: 'Lands SYD Thu 22 Jul',
+        schoolMissedDays: 4,
+        schoolLabel: '4 days (Tue 20–Fri 23 rest)',
+        schoolClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · Bags checked through',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Tue 6 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Single Qantas + IndiGo ticket (1 stop, same-day)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Wed 21 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Thu 22 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $6,651 single round-trip ticket (4 pax)'
+        },
+        price: 6651,
+        priceDisplay: '$6,651',
+        perPerson: '~$1,663 / pp return',
+        priceNote: '4 pax · Ref snapshot'
+      },
+      {
+        id: 'single-1-18-slow',
+        badge: 'REF · LONG LAYOVER',
+        badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
+        departDate: 'Thu 1 Jul 2027',
+        returnDate: 'Sun 18 Jul 2027',
+        landSyd: 'Lands SYD Mon 19 Jul',
+        schoolMissedDays: 3,
+        schoolLabel: '3–4 days (incl. rest day)',
+        schoolClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · Overnight airport wait',
+        totalMinutes: 1755,
+        layoverShort: false,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Thu 1 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '14.3h overnight', stopWarn: true, dep: 'Fri 2 Jul · ~7:05 AM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:50 AM arr'] }
+          ],
+          totalHoursLabel: '29.3h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '14.3h overnight wait', hours: 14.25, color: 'bg-rose-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Slow overnight connection (fast 17h flight on 1 Jul is $7,339)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sun 18 Jul', lines: ['10:20 PM dep (6E)'] },
+            { code: 'BLR / DEL', date: 'Mon 19 Jul', lines: ['~1:00 AM arr'], stop: '14.7h overnight', stopWarn: true, dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Tue 20 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '31.4h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '14.7h overnight wait', hours: 14.67, color: 'bg-rose-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $6,919 single round-trip ticket (or 10:30 AM fast ret)'
+        },
+        price: 6919,
+        priceDisplay: '$6,919',
+        perPerson: '~$1,730 / pp return',
+        priceNote: '4 pax · Ref snapshot'
+      }
+    ];
+
+    const PRICE_HISTORY = [
+      {
+        date: '2026-11-25',
+        option: 'Split via DEL (3-18 Jul)',
+        schoolDays: 1,
+        totalAud: 5952,
+        perPersonAud: 1488,
+        changeVsBaseline: 0,
+        color: '#059669'
+      },
+      {
+        date: '2026-11-25',
+        option: 'Early Split via DEL (1-18 Jul)',
+        schoolDays: 2,
+        totalAud: 6176,
+        perPersonAud: 1544,
+        changeVsBaseline: 0,
+        color: '#0d9488'
+      },
+      {
+        date: '2026-11-25',
+        option: 'Single Ticket (3-18 Jul)',
+        schoolDays: 1,
+        totalAud: 7339,
+        perPersonAud: 1835,
+        changeVsBaseline: 0,
+        color: '#4f46e5'
+      }
+    ];
+
+    let activeFilter = 'zero-school';
+    let activeSort = 'price';
+
+    function makeRouteNodes(nodes) {
+      return nodes
+        .map((n, idx) => {
+          const stopBadge = n.stop
+            ? `<span class="inline-block my-0.5 px-1.5 py-0.2 text-[10px] font-semibold rounded ${n.stopWarn ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${n.stop}</span>`
+            : '';
+          const depLine = n.dep ? `<div class="text-[11px] font-medium text-slate-800 tabular-nums leading-tight">${n.dep}</div>` : '';
+          const nodeHtml = `
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 text-xs">${n.code}</div>
+              ${n.date ? `<div class="text-[11px] font-semibold text-teal-700 leading-tight">${n.date}</div>` : ''}
+              ${n.lines.map((l) => `<div class="text-[11px] text-slate-600 tabular-nums leading-tight">${l}</div>`).join('')}
+              ${stopBadge}
+              ${depLine}
+            </div>
+          `;
+          const arrowHtml = idx < nodes.length - 1 ? `<div class="text-slate-300 font-bold text-sm pt-1 shrink-0">→</div>` : '';
+          return nodeHtml + arrowHtml;
+        })
+        .join('');
+    }
+
+    function makeProportionalBar(segments) {
+      const bars = segments
+        .map((seg) => {
+          const pct = Math.max(2, (seg.hours / MAX_HOURS) * 100).toFixed(2);
+          return `<div style="width:${pct}%" class="${seg.color} h-5 flex items-center justify-center text-[10px] font-semibold text-white truncate px-1" title="${seg.label}">${seg.hours >= 2.8 ? seg.label : ''}</div>`;
+        })
+        .join('');
+      return `
+        <div class="w-full rounded-md bg-slate-100 overflow-hidden flex items-center gap-0.5 my-1.5">
+          ${bars}
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      let list = FLIGHTS.filter((f) => {
+        if (activeFilter === 'zero-school') return f.schoolMissedDays <= 2;
+        if (activeFilter === 'single') return f.ticketType === 'single';
+        if (activeFilter === 'split') return f.ticketType === 'split';
+        if (activeFilter === 'short-layover') return f.layoverShort;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (activeSort === 'duration') return a.totalMinutes - b.totalMinutes;
+        if (activeSort === 'school') return a.schoolMissedDays - b.schoolMissedDays || a.price - b.price;
+        return a.price - b.price;
+      });
+
+      const tbody = document.getElementById('flightRows');
+      tbody.innerHTML = list.map((f, idx) => {
+        const groupBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/40';
+        return `
+          <!-- Row 1: Going -->
+          <tr class="${groupBg} border-t-2 border-slate-200">
+            <td rowspan="2" class="py-3 px-3.5 align-top border-r border-slate-200">
+              <span class="inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border ${f.badgeClass} mb-1">${f.badge}</span>
+              <div class="font-bold text-slate-900 text-xs">${f.departDate} ↔ ${f.returnDate}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${f.landSyd}</div>
+              <span class="inline-block mt-1.5 px-2 py-0.5 text-[11px] font-semibold rounded-md border ${f.schoolClass}">${f.schoolLabel}</span>
+              <div class="mt-2 pt-2 border-t border-slate-100">
+                <div class="font-semibold text-slate-800 text-xs">${f.airlines}</div>
+                <div class="text-[11px] text-slate-500">${f.ticketNote}</div>
+              </div>
+            </td>
+
+            <td class="py-2.5 px-3.5 align-top border-b border-dashed border-slate-200">
+              <div class="flex items-start gap-3">
+                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-slate-800 text-white shrink-0 mt-0.5">Going</span>
+                <div class="flex-1 flex items-start justify-between gap-2">${makeRouteNodes(f.going.nodes)}</div>
+              </div>
+              ${makeProportionalBar(f.going.segments)}
+              <div class="text-[11px] font-medium text-teal-800 tabular-nums">${f.going.priceBreakdown}</div>
+            </td>
+
+            <td class="py-2.5 px-3 align-middle text-center tabular-nums border-l border-slate-200 border-b border-dashed border-slate-200">
+              <div class="text-sm font-bold text-slate-900">${f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '')}</div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Out</div>
+            </td>
+
+            <td rowspan="2" class="py-3 px-3.5 align-middle text-right tabular-nums border-l border-slate-200">
+              <div class="text-lg font-extrabold text-slate-900">${f.priceDisplay}</div>
+              <div class="text-xs font-semibold text-teal-700">${f.perPerson}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${f.priceNote}</div>
+            </td>
+          </tr>
+
+          <!-- Row 2: Return -->
+          <tr class="${groupBg}">
+            <td class="py-2.5 px-3.5 align-top">
+              <div class="flex items-start gap-3">
+                <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-teal-700 text-white shrink-0 mt-0.5">Return</span>
+                <div class="flex-1 flex items-start justify-between gap-2">${makeRouteNodes(f.ret.nodes)}</div>
+              </div>
+              ${makeProportionalBar(f.ret.segments)}
+              <div class="text-[11px] font-medium text-slate-600 tabular-nums">${f.ret.priceBreakdown}</div>
+            </td>
+
+            <td class="py-2.5 px-3 align-middle text-center tabular-nums border-l border-slate-200">
+              <div class="text-sm font-bold text-teal-800">${f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '')}</div>
+              <div class="text-[10px] font-semibold uppercase text-slate-400">Ret</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyRows');
+      tbody.innerHTML = PRICE_HISTORY.map((row) => {
+        const changeBadge = row.changeVsBaseline === 0
+          ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">$0 (Baseline)</span>'
+          : row.changeVsBaseline < 0
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 font-semibold">-$${Math.abs(row.changeVsBaseline).toLocaleString()}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-semibold">+$${row.changeVsBaseline.toLocaleString()}</span>`;
+
+        return `
+          <tr>
+            <td class="py-2 pr-3 text-slate-600">${row.date}</td>
+            <td class="py-2 px-3 font-semibold text-slate-900">
+              <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background-color:${row.color}"></span>${row.option}
+            </td>
+            <td class="py-2 px-3 text-center text-slate-700">${row.schoolDays}</td>
+            <td class="py-2 px-3 text-right font-bold text-slate-900">$${row.totalAud.toLocaleString()}</td>
+            <td class="py-2 px-3 text-right text-teal-700 font-semibold">$${row.perPersonAud.toLocaleString()}</td>
+            <td class="py-2 pl-3 text-right">${changeBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const ctx = document.getElementById('priceHistoryChart');
+      if (ctx && window.Chart) {
+        new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: PRICE_HISTORY.map((r) => r.option.replace(' via DEL', '').replace(' (3-18 Jul)', '\n(3–18 Jul)').replace(' (1-18 Jul)', '\n(1–18 Jul)')),
+            datasets: [{
+              label: '25 Nov 2026 (AUD, 4 Pax)',
+              data: PRICE_HISTORY.map((r) => r.totalAud),
+              backgroundColor: PRICE_HISTORY.map((r) => r.color),
+              borderRadius: 6,
+              barPercentage: 0.55
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => `$${c.parsed.y.toLocaleString()} AUD (4 pax)`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: false,
+                min: 5000,
+                ticks: {
+                  callback: (v) => '$' + v.toLocaleString(),
+                  font: { size: 11 }
+                },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                ticks: { font: { size: 11 } },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    document.getElementById('filterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        if (b.dataset.filter === activeFilter) {
+          b.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white transition';
+        } else {
+          b.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition';
+        }
+      });
+      renderTable();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      activeSort = e.target.value;
+      renderTable();
+    });
+
+    renderTable();
+    renderHistory();
+  </script>
+</body>
+</html>
