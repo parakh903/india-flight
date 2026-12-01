@@ -23,7 +23,7 @@
 <body class="min-h-screen bg-zinc-950 text-zinc-100 p-2.5 sm:p-4">
   <div class="max-w-[1380px] mx-auto space-y-2.5">
 
-    <!-- Ultra-Compact Top Bar: Title + Tracker -->
+    <!-- Ultra-Compact Top Bar: Title + Live Sync Status -->
     <div class="bg-zinc-900 border border-zinc-800 text-white rounded-xl px-4 py-2.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2">
         <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SYD / WSI ↔ LKO (Return) · July 2027</h1>
@@ -31,13 +31,17 @@
         <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">No Air India (AI / IX)</span>
         <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">Max 2 School Days</span>
       </div>
-      <div class="flex items-center gap-2 text-xs">
-        <span class="relative flex h-2 w-2 shrink-0">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
-        </span>
-        <span class="font-semibold text-emerald-400">Tracker Active:</span>
-        <span class="text-zinc-300">Tue &amp; Fri (Daytime) · Last Checked 25 Nov 2026</span>
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+          </span>
+          <span id="syncStatusText" class="text-zinc-300">Tracker: Tue &amp; Fri (Daytime) · Last Checked <span id="topLastChecked" class="font-semibold text-emerald-400">27 Nov 2026</span></span>
+        </div>
+        <button id="syncNowBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+          Sync Sheet
+        </button>
       </div>
     </div>
 
@@ -64,7 +68,6 @@
           </div>
         </div>
       </div>
-
     </div>
 
     <!-- Separate Full-Width Option Cards with Clear Borders -->
@@ -80,18 +83,18 @@
       </div>
       <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Return (4 Pax)</div>
-        <div class="text-base font-bold text-emerald-400 mt-0.5 tabular-nums">$5,952 AUD</div>
-        <div class="text-xs text-zinc-400">Split via DEL (3–18 Jul) · $1,488 / pp</div>
+        <div id="kpiCheapestTotal" class="text-base font-bold text-emerald-400 mt-0.5 tabular-nums">$5,942 AUD</div>
+        <div id="kpiCheapestSub" class="text-xs text-zinc-400">Split via DEL (3–18 Jul) · $1,486 / pp</div>
       </div>
       <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Single Ticket</div>
-        <div class="text-base font-bold text-sky-400 mt-0.5 tabular-nums">$7,339 AUD</div>
-        <div class="text-xs text-zinc-400">Sat 3 – Sun 18 Jul · 17.0h out · $1,835 / pp</div>
+        <div id="kpiSingleTotal" class="text-base font-bold text-sky-400 mt-0.5 tabular-nums">$7,112 AUD</div>
+        <div id="kpiSingleSub" class="text-xs text-zinc-400">Sat 3 – Sun 18 Jul · 17.0h out · $1,778 / pp</div>
       </div>
       <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
         <div class="text-[11px] font-semibold text-zinc-400 uppercase">Last Checked</div>
-        <div class="text-base font-bold text-teal-400 mt-0.5 tabular-nums">25 Nov 2026</div>
-        <div class="text-xs text-zinc-400">Baseline logged · Book window Jan–Mar 2027</div>
+        <div id="kpiLastChecked" class="text-base font-bold text-teal-400 mt-0.5 tabular-nums">27 Nov 2026</div>
+        <div id="kpiSyncNote" class="text-xs text-zinc-400">Auto-syncs from Google Sheet</div>
       </div>
     </div>
 
@@ -100,15 +103,15 @@
       <div class="px-4 py-2.5 bg-zinc-950/60 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
         <div>
           <h2 class="text-sm font-bold text-white">Price History (4 Pax Total · AUD)</h2>
-          <p class="text-xs text-zinc-400">Logged from Google Sheet History Log · Baseline captured 25 Nov 2026 (updates Tue &amp; Fri)</p>
+          <p class="text-xs text-zinc-400">Synced with Google Sheet History Log · Updates automatically on Tue &amp; Fri</p>
         </div>
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 self-start sm:self-auto">
-          1 Check Logged
+        <span id="historyCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 self-start sm:self-auto">
+          2 Checks Logged
         </span>
       </div>
       <div class="p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
         <div class="lg:col-span-5">
-          <div class="relative h-52">
+          <div class="relative h-56">
             <canvas id="priceHistoryChart"></canvas>
           </div>
         </div>
@@ -145,10 +148,24 @@
 
   <script>
     const MAX_HOURS = 32;
+    const SHEET_ID = '1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ';
+
+    const OPTION_COLORS = {
+      'Split via DEL (3-18 Jul)': '#10b981',
+      'Early Split via DEL (1-18 Jul)': '#14b8a6',
+      'Single Ticket (3-18 Jul)': '#818cf8'
+    };
+
+    const OPTION_NAME_TO_ID = {
+      'Split via DEL (3-18 Jul)': 'split-3-18',
+      'Early Split via DEL (1-18 Jul)': 'split-1-18',
+      'Single Ticket (3-18 Jul)': 'single-3-18'
+    };
 
     const FLIGHTS = [
       {
         id: 'split-3-18',
+        sheetName: 'Split via DEL (3-18 Jul)',
         badge: 'BEST VALUE',
         badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
         departDate: 'Sat 3 Jul 2027',
@@ -177,7 +194,7 @@
             { label: '11.3h DEL night', hours: 11.25, color: 'bg-rose-500' },
             { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'SQ SYD↔DEL: $5,225 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+          priceBreakdown: 'SQ SYD↔DEL: $5,225 return  +  IndiGo DEL↔LKO: $717 return (4 pax)'
         },
         ret: {
           nodes: [
@@ -194,15 +211,16 @@
             { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
             { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'Return legs included in $5,225 (SQ) + $727 (IndiGo) round-trip'
+          priceBreakdown: 'Return legs included in $5,225 (SQ) + $717 (IndiGo) round-trip'
         },
-        price: 5952,
-        priceDisplay: '$5,952',
-        perPerson: '$1,488 / pp return',
-        priceNote: '4 pax · Baseline (25 Nov)'
+        price: 5942,
+        priceDisplay: '$5,942',
+        perPerson: '$1,486 / pp return',
+        priceNote: '4 pax · -$10 vs baseline'
       },
       {
         id: 'split-1-18',
+        sheetName: 'Early Split via DEL (1-18 Jul)',
         badge: 'EARLY SPLIT',
         badgeClass: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
         departDate: 'Thu 1 Jul 2027',
@@ -231,7 +249,7 @@
             { label: '4.3h DEL', hours: 4.25, color: 'bg-amber-500' },
             { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'SQ SYD↔DEL: $5,449 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+          priceBreakdown: 'SQ SYD↔DEL: $5,449 return  +  IndiGo DEL↔LKO: $717 return (4 pax)'
         },
         ret: {
           nodes: [
@@ -248,15 +266,16 @@
             { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
             { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'Return legs included in $5,449 (SQ) + $727 (IndiGo) round-trip'
+          priceBreakdown: 'Return legs included in $5,449 (SQ) + $717 (IndiGo) round-trip'
         },
-        price: 6176,
-        priceDisplay: '$6,176',
-        perPerson: '$1,544 / pp return',
-        priceNote: '4 pax · Baseline (25 Nov)'
+        price: 6166,
+        priceDisplay: '$6,166',
+        perPerson: '$1,542 / pp return',
+        priceNote: '4 pax · -$10 vs baseline'
       },
       {
         id: 'single-3-18',
+        sheetName: 'Single Ticket (3-18 Jul)',
         badge: '1 DAY MISSED · SINGLE TICKET',
         badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
         departDate: 'Sat 3 Jul 2027',
@@ -296,12 +315,12 @@
             { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
             { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'Included in $7,339 single round-trip ticket (4 pax)'
+          priceBreakdown: 'Included in $7,112 single round-trip ticket (4 pax)'
         },
-        price: 7339,
-        priceDisplay: '$7,339',
-        perPerson: '$1,835 / pp return',
-        priceNote: '4 pax · Baseline (25 Nov)'
+        price: 7112,
+        priceDisplay: '$7,112',
+        perPerson: '$1,778 / pp return',
+        priceNote: '4 pax · -$227 vs baseline'
       },
       {
         id: 'single-5-20',
@@ -330,7 +349,7 @@
             { label: '2h', hours: 2.0, color: 'bg-amber-500' },
             { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
           ],
-          priceBreakdown: 'Single Qantas + IndiGo ticket (saves $1,068 vs Sat 3 Jul)'
+          priceBreakdown: 'Single Qantas + IndiGo ticket (reference snapshot)'
         },
         ret: {
           nodes: [
@@ -449,38 +468,78 @@
       }
     ];
 
-    const PRICE_HISTORY = [
-      {
-        date: '2026-11-25',
-        option: 'Split via DEL (3-18 Jul)',
-        schoolDays: 1,
-        totalAud: 5952,
-        perPersonAud: 1488,
-        changeVsBaseline: 0,
-        color: '#10b981'
-      },
-      {
-        date: '2026-11-25',
-        option: 'Early Split via DEL (1-18 Jul)',
-        schoolDays: 2,
-        totalAud: 6176,
-        perPersonAud: 1544,
-        changeVsBaseline: 0,
-        color: '#14b8a6'
-      },
-      {
-        date: '2026-11-25',
-        option: 'Single Ticket (3-18 Jul)',
-        schoolDays: 1,
-        totalAud: 7339,
-        perPersonAud: 1835,
-        changeVsBaseline: 0,
-        color: '#818cf8'
-      }
+    let PRICE_HISTORY = [
+      { date: '2026-11-25', option: 'Split via DEL (3-18 Jul)', schoolDays: 1, totalAud: 5952, perPersonAud: 1488, changeVsBaseline: 0, color: '#10b981' },
+      { date: '2026-11-25', option: 'Early Split via DEL (1-18 Jul)', schoolDays: 2, totalAud: 6176, perPersonAud: 1544, changeVsBaseline: 0, color: '#14b8a6' },
+      { date: '2026-11-25', option: 'Single Ticket (3-18 Jul)', schoolDays: 1, totalAud: 7339, perPersonAud: 1835, changeVsBaseline: 0, color: '#818cf8' },
+      { date: '2026-11-27', option: 'Split via DEL (3-18 Jul)', schoolDays: 1, totalAud: 5942, perPersonAud: 1486, changeVsBaseline: -10, color: '#10b981' },
+      { date: '2026-11-27', option: 'Early Split via DEL (1-18 Jul)', schoolDays: 2, totalAud: 6166, perPersonAud: 1542, changeVsBaseline: -10, color: '#14b8a6' },
+      { date: '2026-11-27', option: 'Single Ticket (3-18 Jul)', schoolDays: 1, totalAud: 7112, perPersonAud: 1778, changeVsBaseline: -227, color: '#818cf8' }
     ];
 
     let activeFilter = 'zero-school';
     let activeSort = 'price';
+    let historyChartInstance = null;
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let val = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(val.trim());
+            val = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || row.length > 0) {
+        row.push(val.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseNum(str) {
+      if (str === undefined || str === null) return NaN;
+      const cleaned = String(str).replace(/[^0-9.-]/g, '');
+      return cleaned ? Number(cleaned) : NaN;
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '27 Nov 2026';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return iso;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}`;
+    }
 
     function makeRouteNodes(nodes) {
       const colsClass = nodes.length === 4 ? 'grid-cols-4' : 'grid-cols-3';
@@ -541,13 +600,13 @@
       });
 
       const container = document.getElementById('flightRows');
-      container.innerHTML = list.map((f, idx) => {
+      container.innerHTML = list.map((f) => {
         const outTime = f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
         const retTime = f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
 
         return `
           <div class="bg-zinc-900 rounded-xl border border-zinc-700/80 shadow-md p-3.5 sm:p-4 space-y-3">
-            <!-- Card Header: Dates, School, Airlines on Left · Price on Right -->
+            <!-- Card Header -->
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-2.5 border-b border-zinc-800">
               <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
@@ -570,7 +629,7 @@
               </div>
             </div>
 
-            <!-- Going Row (Full Width) -->
+            <!-- Going Row -->
             <div>
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-zinc-700 text-zinc-100">Going</span>
@@ -581,7 +640,7 @@
               <div class="text-[11px] font-medium text-teal-400 tabular-nums">${f.going.priceBreakdown}</div>
             </div>
 
-            <!-- Return Row (Full Width) -->
+            <!-- Return Row -->
             <div class="pt-2.5 border-t border-dashed border-zinc-800">
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-teal-700 text-white">Return</span>
@@ -596,9 +655,34 @@
       }).join('');
     }
 
+    function updateKpis(latestDateStr) {
+      const compliant = FLIGHTS.filter((f) => f.schoolMissedDays <= 2);
+      const cheapest = [...compliant].sort((a, b) => a.price - b.price)[0];
+      const cheapestSingle = [...compliant.filter((f) => f.ticketType === 'single')].sort((a, b) => a.price - b.price)[0];
+
+      if (cheapest) {
+        document.getElementById('kpiCheapestTotal').textContent = `$${cheapest.price.toLocaleString()} AUD`;
+        document.getElementById('kpiCheapestSub').textContent = `${cheapest.sheetName || cheapest.departDate} · ${cheapest.perPerson.replace(' return', '')}`;
+      }
+      if (cheapestSingle) {
+        document.getElementById('kpiSingleTotal').textContent = `$${cheapestSingle.price.toLocaleString()} AUD`;
+        document.getElementById('kpiSingleSub').textContent = `${cheapestSingle.departDate.replace(' 2027', '')} – ${cheapestSingle.returnDate.replace(' 2027', '')} · 17.0h out · ${cheapestSingle.perPerson.replace(' return', '')}`;
+      }
+      if (latestDateStr) {
+        const formatted = formatDisplayDate(latestDateStr);
+        document.getElementById('kpiLastChecked').textContent = formatted;
+        document.getElementById('topLastChecked').textContent = formatted;
+      }
+    }
+
     function renderHistory() {
       const tbody = document.getElementById('historyRows');
-      tbody.innerHTML = PRICE_HISTORY.map((row) => {
+      const sortedHistory = [...PRICE_HISTORY].sort((a, b) => b.date.localeCompare(a.date) || a.totalAud - b.totalAud);
+      const uniqueDates = [...new Set(PRICE_HISTORY.map((r) => r.date))].sort();
+
+      document.getElementById('historyCountBadge').textContent = `${uniqueDates.length} ${uniqueDates.length === 1 ? 'Check' : 'Checks'} Logged`;
+
+      tbody.innerHTML = sortedHistory.map((row) => {
         const changeBadge = row.changeVsBaseline === 0
           ? '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold">$0 (Baseline)</span>'
           : row.changeVsBaseline < 0
@@ -621,33 +705,51 @@
 
       const ctx = document.getElementById('priceHistoryChart');
       if (ctx && window.Chart) {
-        new Chart(ctx, {
-          type: 'bar',
+        if (historyChartInstance) {
+          historyChartInstance.destroy();
+        }
+        const options = [...new Set(PRICE_HISTORY.map((r) => r.option))];
+        const datasets = options.map((opt) => ({
+          label: opt.replace(' via DEL', ''),
+          data: uniqueDates.map((d) => {
+            const match = PRICE_HISTORY.find((r) => r.date === d && r.option === opt);
+            return match ? match.totalAud : null;
+          }),
+          borderColor: OPTION_COLORS[opt] || '#38bdf8',
+          backgroundColor: OPTION_COLORS[opt] || '#38bdf8',
+          tension: 0.25,
+          borderWidth: 2.5,
+          pointRadius: 4,
+          pointHoverRadius: 6
+        }));
+
+        historyChartInstance = new Chart(ctx, {
+          type: 'line',
           data: {
-            labels: PRICE_HISTORY.map((r) => r.option.replace(' via DEL', '').replace(' (3-18 Jul)', '\n(3–18 Jul)').replace(' (1-18 Jul)', '\n(1–18 Jul)')),
-            datasets: [{
-              label: '25 Nov 2026 (AUD, 4 Pax)',
-              data: PRICE_HISTORY.map((r) => r.totalAud),
-              backgroundColor: PRICE_HISTORY.map((r) => r.color),
-              borderRadius: 6,
-              barPercentage: 0.55
-            }]
+            labels: uniqueDates.map((d) => formatDisplayDate(d).replace(' 2026', '').replace(' 2027', '')),
+            datasets
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-              legend: { display: false },
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#d4d4d8',
+                  boxWidth: 10,
+                  font: { size: 10 }
+                }
+              },
               tooltip: {
                 callbacks: {
-                  label: (c) => `$${c.parsed.y.toLocaleString()} AUD (4 pax)`
+                  label: (c) => `${c.dataset.label}: $${c.parsed.y.toLocaleString()} AUD`
                 }
               }
             },
             scales: {
               y: {
                 beginAtZero: false,
-                min: 5000,
                 ticks: {
                   color: '#a1a1aa',
                   callback: (v) => '$' + v.toLocaleString(),
@@ -660,11 +762,109 @@
                   color: '#d4d4d8',
                   font: { size: 11 }
                 },
-                grid: { display: false }
+                grid: { color: '#18181b' }
               }
             }
           }
         });
+      }
+    }
+
+    async function syncFromSheet() {
+      const btn = document.getElementById('syncNowBtn');
+      const noteEl = document.getElementById('kpiSyncNote');
+      btn.textContent = 'Syncing...';
+      btn.disabled = true;
+
+      try {
+        const cacheBust = `&_=${Date.now()}`;
+        const latestUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Latest%20Fares${cacheBust}`;
+        const historyUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=History%20Log${cacheBust}`;
+
+        const [latestRes, historyRes] = await Promise.all([fetch(latestUrl), fetch(historyUrl)]);
+        if (!latestRes.ok || !historyRes.ok) throw new Error('Sheet not publicly readable');
+
+        const [latestText, historyText] = await Promise.all([latestRes.text(), historyRes.text()]);
+        if (latestText.trim().startsWith('<') || historyText.trim().startsWith('<')) {
+          throw new Error('Sheet requires sign-in');
+        }
+
+        const latestRows = parseCsv(latestText);
+        const historyRows = parseCsv(historyText);
+
+        let latestDate = '';
+        const baselineMap = {};
+
+        const parsedHistory = [];
+        for (let i = 1; i < historyRows.length; i++) {
+          const r = historyRows[i];
+          if (!r || !r[0] || !r[1]) continue;
+          const date = r[0];
+          const option = r[1];
+          const schoolDays = parseNum(r[5]) || 1;
+          const totalAud = parseNum(r[6]);
+          const perPersonAud = parseNum(r[7]);
+          const changeVsBaseline = parseNum(r[8]);
+          if (isNaN(totalAud)) continue;
+          if (!baselineMap[option]) baselineMap[option] = totalAud;
+          parsedHistory.push({
+            date,
+            option,
+            schoolDays,
+            totalAud,
+            perPersonAud: isNaN(perPersonAud) ? Math.round(totalAud / 4) : perPersonAud,
+            changeVsBaseline: isNaN(changeVsBaseline) ? (totalAud - baselineMap[option]) : changeVsBaseline,
+            color: OPTION_COLORS[option] || '#38bdf8'
+          });
+          if (date > latestDate) latestDate = date;
+        }
+
+        if (parsedHistory.length > 0) {
+          PRICE_HISTORY = parsedHistory;
+        }
+
+        for (let i = 1; i < latestRows.length; i++) {
+          const r = latestRows[i];
+          if (!r || !r[0]) continue;
+          const name = r[0];
+          const id = OPTION_NAME_TO_ID[name];
+          const flight = FLIGHTS.find((f) => f.id === id);
+          if (!flight) continue;
+
+          const totalAud = parseNum(r[9]);
+          const perPerson = parseNum(r[10]);
+          const checked = r[11] || latestDate;
+          const notes = r[12] || '';
+
+          if (!isNaN(totalAud)) {
+            flight.price = totalAud;
+            flight.priceDisplay = `$${totalAud.toLocaleString()}`;
+            flight.perPerson = `$${(isNaN(perPerson) ? Math.round(totalAud / 4) : perPerson).toLocaleString()} / pp return`;
+            const base = baselineMap[name];
+            if (base !== undefined) {
+              const diff = totalAud - base;
+              flight.priceNote = diff === 0 ? '4 pax · Baseline' : `4 pax · ${diff < 0 ? '-' : '+'}$${Math.abs(diff).toLocaleString()} vs baseline`;
+            }
+          }
+          if (notes) {
+            flight.ticketNote = flight.ticketType === 'split'
+              ? `Separate tickets · ${notes}`
+              : `Single ticket · ${notes}`;
+          }
+          if (checked && checked > latestDate) latestDate = checked;
+        }
+
+        renderTable();
+        renderHistory();
+        updateKpis(latestDate);
+        noteEl.textContent = 'Live synced from Google Sheet';
+        noteEl.className = 'text-xs text-emerald-400';
+      } catch (err) {
+        noteEl.textContent = 'Snapshot (27 Nov) · Set Sheet to "Anyone with link" for live sync';
+        noteEl.className = 'text-xs text-amber-400';
+      } finally {
+        btn.textContent = 'Sync Sheet';
+        btn.disabled = false;
       }
     }
 
@@ -687,8 +887,12 @@
       renderTable();
     });
 
+    document.getElementById('syncNowBtn').addEventListener('click', syncFromSheet);
+
     renderTable();
     renderHistory();
+    updateKpis('2026-11-27');
+    syncFromSheet();
   </script>
 </body>
 </html>
