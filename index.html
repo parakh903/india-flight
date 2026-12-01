@@ -12,7 +12,7 @@
   <style>
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #09090b;
+      background-color: #000000;
       color: #f4f4f5;
     }
     .tabular-nums {
@@ -20,7 +20,7 @@
     }
   </style>
 </head>
-<body class="min-h-screen bg-zinc-950 text-zinc-100 p-2.5 sm:p-4">
+<body class="min-h-screen bg-black text-zinc-100 p-2.5 sm:p-4">
   <div class="max-w-[1380px] mx-auto space-y-2.5">
 
     <!-- Ultra-Compact Top Bar: Title + Live Sync Status -->
@@ -84,7 +84,7 @@
       </div>
 
       <!-- Separate Full-Width Option Cards with Clear Borders -->
-      <div id="flightRows" class="space-y-3">
+      <div id="flightRows" class="space-y-5">
       </div>
 
       <!-- KPI Summary Strip BELOW Cards -->
@@ -135,8 +135,18 @@
           </span>
         </div>
 
-        <div class="p-4 space-y-5">
-          <div class="relative h-64 sm:h-72">
+        <div class="p-4 space-y-4">
+          <!-- Interactive Scrub Readout Bar (updates as you hover or slide finger across chart) -->
+          <div id="chartScrubBar" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Selected Date:</span>
+              <span id="scrubDateLabel" class="font-bold text-teal-400 tabular-nums">1 Dec 2026</span>
+              <span class="text-[10px] text-zinc-500 hidden sm:inline">(Hover or drag across chart)</span>
+            </div>
+            <div id="scrubValues" class="flex flex-wrap items-center gap-3 tabular-nums"></div>
+          </div>
+
+          <div class="relative h-64 sm:h-72 touch-none">
             <canvas id="priceHistoryChart"></canvas>
           </div>
 
@@ -657,17 +667,27 @@
         return a.price - b.price;
       });
 
+      const accentBorders = [
+        'border-l-emerald-400',
+        'border-l-amber-400',
+        'border-l-violet-400',
+        'border-l-sky-400',
+        'border-l-rose-400',
+        'border-l-zinc-400'
+      ];
       const container = document.getElementById('flightRows');
-      container.innerHTML = list.map((f) => {
+      container.innerHTML = list.map((f, idx) => {
         const outTime = f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
         const retTime = f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
+        const accent = accentBorders[idx % accentBorders.length];
 
         return `
-          <div class="bg-zinc-900 rounded-xl border border-zinc-700/80 shadow-md p-3.5 sm:p-4 space-y-3">
+          <div class="bg-zinc-900 rounded-xl border-2 border-zinc-700 border-l-4 ${accent} shadow-lg p-3.5 sm:p-4 space-y-3">
             <!-- Card Header -->
-            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-2.5 border-b border-zinc-800">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-2.5 border-b border-zinc-700/70">
               <div class="space-y-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded bg-zinc-800 text-zinc-200 border border-zinc-600">#${idx + 1}</span>
                   <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border ${f.badgeClass}">${f.badge}</span>
                   <span class="font-bold text-white text-sm">${f.departDate} ↔ ${f.returnDate}</span>
                   <span class="text-xs text-zinc-400">· ${f.landSyd}</span>
@@ -772,6 +792,38 @@
         `;
       }).join('');
 
+      function updateScrubBar(dateIndex) {
+        const idx = Math.max(0, Math.min(uniqueDates.length - 1, dateIndex));
+        const d = uniqueDates[idx];
+        if (!d) return;
+        const dateEl = document.getElementById('scrubDateLabel');
+        const valsEl = document.getElementById('scrubValues');
+        if (dateEl) dateEl.textContent = formatDisplayDate(d);
+        if (valsEl) {
+          valsEl.innerHTML = options.map((opt, oIdx) => {
+            const color = getOptionColor(opt, oIdx);
+            const match = PRICE_HISTORY.find((r) => r.date === d && r.option === opt);
+            if (!match) return '';
+            const shortOpt = opt.replace(' via DEL', '').replace(' (3-18 Jul)', '').replace(' (1-18 Jul)', ' (1–18)');
+            const diffStr = match.changeVsBaseline === 0
+              ? 'base'
+              : `${match.changeVsBaseline < 0 ? '-' : '+'}$${Math.abs(match.changeVsBaseline)}`;
+            return `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full" style="background-color:${color}"></span>
+                <span class="text-zinc-300">${shortOpt}:</span>
+                <span class="font-bold text-white">$${match.totalAud.toLocaleString()}</span>
+                <span class="text-[10px] ${match.changeVsBaseline < 0 ? 'text-emerald-400' : 'text-zinc-500'}">(${diffStr})</span>
+              </span>
+            `;
+          }).join('');
+        }
+      }
+
+      if (uniqueDates.length > 0) {
+        updateScrubBar(uniqueDates.length - 1);
+      }
+
       const ctx = document.getElementById('priceHistoryChart');
       if (ctx && window.Chart) {
         if (historyChartInstance) {
@@ -791,9 +843,29 @@
             tension: 0.25,
             borderWidth: 2.5,
             pointRadius: 4,
-            pointHoverRadius: 6
+            pointHoverRadius: 7
           };
         });
+
+        const verticalCrosshairPlugin = {
+          id: 'verticalCrosshair',
+          afterDraw(chart) {
+            const active = chart.tooltip && chart.tooltip.getActiveElements && chart.tooltip.getActiveElements();
+            if (!active || active.length === 0) return;
+            const x = active[0].element.x;
+            const { top, bottom } = chart.chartArea;
+            const c = chart.ctx;
+            c.save();
+            c.beginPath();
+            c.setLineDash([4, 4]);
+            c.lineWidth = 1.5;
+            c.strokeStyle = 'rgba(45, 212, 191, 0.85)';
+            c.moveTo(x, top);
+            c.lineTo(x, bottom);
+            c.stroke();
+            c.restore();
+          }
+        };
 
         historyChartInstance = new Chart(ctx, {
           type: 'line',
@@ -801,9 +873,20 @@
             labels: uniqueDates.map((d) => formatDisplayDate(d).replace(' 2026', '').replace(' 2027', '')),
             datasets
           },
+          plugins: [verticalCrosshairPlugin],
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+            interaction: {
+              mode: 'index',
+              intersect: false
+            },
+            onHover: (event, elements) => {
+              if (elements && elements.length > 0) {
+                updateScrubBar(elements[0].index);
+              }
+            },
             plugins: {
               legend: {
                 position: 'bottom',
@@ -814,6 +897,13 @@
                 }
               },
               tooltip: {
+                mode: 'index',
+                intersect: false,
+                backgroundColor: '#18181b',
+                borderColor: '#3f3f46',
+                borderWidth: 1,
+                titleColor: '#2dd4bf',
+                bodyColor: '#f4f4f5',
                 callbacks: {
                   label: (c) => c.parsed.y !== null ? `${c.dataset.label}: $${c.parsed.y.toLocaleString()} AUD` : ''
                 }
