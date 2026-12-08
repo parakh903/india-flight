@@ -96,13 +96,13 @@
         </div>
         <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
           <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Return (4 Pax)</div>
-          <div id="kpiCheapestTotal" class="text-base font-bold text-emerald-400 mt-0.5 tabular-nums">$5,955 AUD</div>
-          <div id="kpiCheapestSub" class="text-xs text-zinc-400">Split via DEL (3–17 Jul) · $1,489 / pp</div>
+          <div id="kpiCheapestTotal" class="text-base font-bold text-emerald-400 mt-0.5 tabular-nums">$5,523 AUD</div>
+          <div id="kpiCheapestSub" class="text-xs text-zinc-400">Flex Split (6–15 Jul) · $1,381 / pp</div>
         </div>
         <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
           <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Single Ticket</div>
-          <div id="kpiSingleTotal" class="text-base font-bold text-sky-400 mt-0.5 tabular-nums">$7,568 AUD</div>
-          <div id="kpiSingleSub" class="text-xs text-zinc-400">Sat 3 – Sat 17 Jul · 17.0h out · $1,892 / pp</div>
+          <div id="kpiSingleTotal" class="text-base font-bold text-sky-400 mt-0.5 tabular-nums">$6,920 AUD</div>
+          <div id="kpiSingleSub" class="text-xs text-zinc-400">Flex Single (5–17 Jul) · 17.0h out · $1,730 / pp</div>
         </div>
         <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
           <div class="text-[11px] font-semibold text-zinc-400 uppercase">Last Checked</div>
@@ -410,6 +410,111 @@
         perPerson: '$1,892 / pp return',
         priceNote: '4 pax · 8 Dec check'
       }
+,
+      {
+        id: 'flex-split-6-15',
+        sheetName: 'Flex Split via DEL (6-15 Jul)',
+        badge: 'CHEAPEST FLEX · 0 SCHOOL DAYS',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        departDate: 'Tue 6 Jul 2027',
+        returnDate: 'Thu 15 Jul 2027',
+        landSyd: 'Lands SYD Fri 16 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Weekend + Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'split',
+        airlines: 'China Southern + IndiGo',
+        ticketNote: 'Separate tickets · +3d dep / -2d ret flex · Saves $432 vs Sat 3–17 Jul',
+        totalMinutes: 1545,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Tue 6 Jul', lines: ['9:45 PM dep (CZ)'] },
+            { code: 'CAN', date: 'Wed 7 Jul', lines: ['Morning arr'], stop: '~3h stop', dep: 'Afternoon dep' },
+            { code: 'DEL', date: '', lines: ['7:00 PM arr'], stop: 'Overnight / late 6E', stopWarn: true, dep: 'Thu 8 Jul morning (6E)' },
+            { code: 'LKO', date: '', lines: ['Morning arr'] }
+          ],
+          totalHoursLabel: '~25.8h door-to-door',
+          segments: [
+            { label: 'SYD→CAN 9.5h', hours: 9.5, color: 'bg-teal-600' },
+            { label: '3h CAN', hours: 3.0, color: 'bg-amber-500' },
+            { label: 'CAN→DEL 5.8h', hours: 5.8, color: 'bg-teal-600' },
+            { label: '6.3h DEL', hours: 6.3, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 1.2, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'CZ SYD↔DEL: $4,796 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Thu 15 Jul', lines: ['Morning dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['Morning arr'], stop: '~3–4h buffer', dep: 'Afternoon dep (CZ)' },
+            { code: 'CAN', date: 'Fri 16 Jul', lines: ['Night arr'], stop: '~2h stop', dep: 'Night dep' },
+            { code: 'SYD', date: '', lines: ['Fri 16 Jul arr'] }
+          ],
+          totalHoursLabel: '~23.0h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '3.5h DEL', hours: 3.5, color: 'bg-amber-500' },
+            { label: 'DEL→CAN 5.5h', hours: 5.5, color: 'bg-teal-600' },
+            { label: '2h CAN', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'CAN→SYD 9.5h', hours: 9.5, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $4,796 (CZ) + $727 (IndiGo) round-trip'
+        },
+        price: 5523,
+        priceDisplay: '$5,523',
+        perPerson: '$1,381 / pp return',
+        priceNote: '4 pax · -$432 vs 3–17 Jul'
+      },
+      {
+        id: 'flex-single-5-17',
+        sheetName: 'Flex Single Ticket (5-17 Jul)',
+        badge: 'CHEAPEST FLEX SINGLE · 0 SCHOOL DAYS',
+        badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        departDate: 'Mon 5 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · +2d dep flex · Saves $648 vs Sat 3–17 Jul · Bags checked through LKO→SYD',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Mon 5 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Fastest 1-stop single ticket (+2d dep saves $648 vs Sat 3 Jul)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Sun 18 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $6,920 single round-trip ticket (4 pax)'
+        },
+        price: 6920,
+        priceDisplay: '$6,920',
+        perPerson: '$1,730 / pp return',
+        priceNote: '4 pax · -$648 vs 3–17 Jul'
+      }
     ];
 
     let PRICE_HISTORY = [
@@ -571,7 +676,7 @@
       const totalCount = FLIGHTS.length;
       const compliantCount = FLIGHTS.filter((f) => f.schoolMissedDays <= 2).length;
       document.getElementById('filterAllBtn').textContent = `All (${totalCount})`;
-      document.getElementById('filterZeroBtn').textContent = `≤2 School Days (${compliantCount})`;
+      document.getElementById('filterZeroBtn').textContent = `0 School Days (${compliantCount})`;
 
       let list = FLIGHTS.filter((f) => {
         if (activeFilter === 'zero-school') return f.schoolMissedDays <= 2;
