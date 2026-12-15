@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYD / WSI ↔ LKO July 2027 Return Flight Comparison Board</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #000000;
+      color: #f4f4f5;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-black text-zinc-100 p-2.5 sm:p-4">
+  <div class="max-w-[1380px] mx-auto space-y-2.5">
+
+    <!-- Ultra-Compact Top Bar: Title + Live Sync Status -->
+    <div class="bg-zinc-900 border border-zinc-800 text-white rounded-xl px-4 py-2.5 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">SYD / WSI ↔ LKO (Return) · July 2027</h1>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-zinc-800 text-zinc-200 border border-zinc-700">2 Adults + 2 Teens (14y)</span>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">No Air India (AI / IX)</span>
+        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-teal-500/15 text-teal-300 border border-teal-500/30">0 School Days (Land ≤ Sun 18 Jul)</span>
+      </div>
+      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="relative flex h-2 w-2 shrink-0">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+          </span>
+          <span id="syncStatusText" class="text-zinc-300">Tracker: Tue &amp; Fri (Daytime) · Last Checked <span id="topLastChecked" class="font-semibold text-emerald-400">8 Dec 2026</span></span>
+        </div>
+        <button id="syncNowBtn" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+          Sync Sheet
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs: Flight Board | Price History -->
+    <div class="flex items-center gap-2 border-b border-zinc-800 pb-2">
+      <button id="tabBoardBtn" type="button" data-tab="board" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white border border-teal-500 transition">
+        Flight Board
+      </button>
+      <button id="tabHistoryBtn" type="button" data-tab="history" class="tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:bg-zinc-800 transition flex items-center gap-1.5">
+        <span>Price History</span>
+        <span id="historyTabBadge" class="px-1.5 py-0.2 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700">3 Checks</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: FLIGHT BOARD -->
+    <div id="boardTab" class="space-y-2.5">
+      <!-- Filter & Sort Bar -->
+      <div class="bg-zinc-900 rounded-xl border border-zinc-800 shadow-sm overflow-hidden">
+        <div class="px-3.5 py-2.5 bg-zinc-950/60 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-1.5" id="filterBar">
+            <button data-filter="all" id="filterAllBtn" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">All (6)</button>
+            <button data-filter="zero-school" id="filterZeroBtn" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white border border-teal-500 transition">0 School Days (4)</button>
+            <button data-filter="single" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">Single Ticket</button>
+            <button data-filter="split" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">Split via Delhi</button>
+            <button data-filter="short-layover" class="filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition">Fast Layover (&lt;4h)</button>
+          </div>
+
+          <div class="flex items-center justify-between md:justify-end gap-3 shrink-0">
+            <span class="text-[10px] text-zinc-500 hidden sm:inline">Bar scale: 0h → 32h</span>
+            <div class="flex items-center gap-2">
+              <label for="sortSelect" class="text-[11px] font-semibold text-zinc-400 uppercase">Sort:</label>
+              <select id="sortSelect" class="text-xs font-semibold bg-zinc-800 text-zinc-100 border border-zinc-700 rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="price">Cheapest First</option>
+                <option value="duration">Fastest Outbound</option>
+                <option value="school">Least School Missed</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Separate Full-Width Option Cards with Clear Borders -->
+      <div id="flightRows" class="space-y-5">
+      </div>
+
+      <!-- KPI Summary Strip BELOW Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+        <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
+          <div class="text-[11px] font-semibold text-zinc-400 uppercase">Optimal Holiday Window</div>
+          <div class="text-base font-bold text-white mt-0.5">Sat 3 – Sat 17 Jul</div>
+          <div class="text-xs text-zinc-400">Lands SYD Sun 18 Jul · Mon 19 rest (0d)</div>
+        </div>
+        <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
+          <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Return (4 Pax)</div>
+          <div id="kpiCheapestTotal" class="text-base font-bold text-emerald-400 mt-0.5 tabular-nums">$5,523 AUD</div>
+          <div id="kpiCheapestSub" class="text-xs text-zinc-400">Flex Split (6–15 Jul) · $1,381 / pp</div>
+        </div>
+        <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
+          <div class="text-[11px] font-semibold text-zinc-400 uppercase">Cheapest Single Ticket</div>
+          <div id="kpiSingleTotal" class="text-base font-bold text-sky-400 mt-0.5 tabular-nums">$6,920 AUD</div>
+          <div id="kpiSingleSub" class="text-xs text-zinc-400">Flex Single (5–17 Jul) · 17.0h out · $1,730 / pp</div>
+        </div>
+        <div class="bg-zinc-900 rounded-xl p-3 border border-zinc-800 shadow-sm">
+          <div class="text-[11px] font-semibold text-zinc-400 uppercase">Last Checked</div>
+          <div id="kpiLastChecked" class="text-base font-bold text-teal-400 mt-0.5 tabular-nums">8 Dec 2026</div>
+          <div id="kpiSyncNote" class="text-xs text-zinc-400">Auto-syncs from Google Sheet</div>
+        </div>
+      </div>
+
+      <!-- Compact Legend Footer -->
+      <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 px-1">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-teal-600 inline-block"></span> Flying time</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-amber-500 inline-block"></span> Short/medium layover</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-rose-500 inline-block"></span> Long overnight layover</span>
+        </div>
+        <div>School count includes 1 rest day after landing in SYD · Term 2 ends Fri 2 Jul · Holidays 5–16 Jul · Dev Day Mon 19 Jul · Term 3 starts Tue 20 Jul</div>
+      </footer>
+    </div>
+
+    <!-- TAB 2: PRICE HISTORY -->
+    <div id="historyTab" class="hidden space-y-3">
+      <div class="bg-zinc-900 rounded-xl border border-zinc-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 bg-zinc-950/60 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white">Price History (4 Pax Total · AUD)</h2>
+            <p class="text-xs text-zinc-400">Append-only log from Google Sheet History Log · Past options stay preserved even if replaced on the main board</p>
+          </div>
+          <span id="historyCountBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 self-start sm:self-auto">
+            3 Checks Logged
+          </span>
+        </div>
+
+        <div class="p-4 space-y-4">
+          <!-- Interactive Scrub Readout Bar (updates as you hover or slide finger across chart) -->
+          <div id="chartScrubBar" class="bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Selected Date:</span>
+              <span id="scrubDateLabel" class="font-bold text-teal-400 tabular-nums">1 Dec 2026</span>
+              <span class="text-[10px] text-zinc-500 hidden sm:inline">(Hover or drag across chart)</span>
+            </div>
+            <div id="scrubValues" class="flex flex-wrap items-center gap-3 tabular-nums"></div>
+          </div>
+
+          <div class="relative h-64 sm:h-72 touch-none">
+            <canvas id="priceHistoryChart"></canvas>
+          </div>
+
+          <div class="overflow-x-auto border-t border-zinc-800 pt-3">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-zinc-800 text-[11px] font-bold text-zinc-400 uppercase">
+                  <th class="py-2 pr-3">Check Date</th>
+                  <th class="py-2 px-3">Option</th>
+                  <th class="py-2 px-3 text-center">Status</th>
+                  <th class="py-2 px-3 text-center">School Days</th>
+                  <th class="py-2 px-3 text-right">4 Pax (AUD)</th>
+                  <th class="py-2 px-3 text-right">Per Person</th>
+                  <th class="py-2 pl-3 text-right">vs Baseline</th>
+                </tr>
+              </thead>
+              <tbody id="historyRows" class="divide-y divide-zinc-800/80 tabular-nums">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const MAX_HOURS = 32;
+    const SHEET_ID = '1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ';
+
+    const PALETTE = ['#10b981', '#14b8a6', '#818cf8', '#f59e0b', '#ec4899', '#38bdf8'];
+    const OPTION_COLORS = {
+      'Split via DEL (3-17 Jul)': '#10b981',
+      'No-Overnight Split via DEL (3-17 Jul)': '#f59e0b',
+      'Late-Night Fri Split via DEL (2-17 Jul)': '#38bdf8',
+      'Single Ticket (3-17 Jul)': '#818cf8',
+      'Split via DEL (3-18 Jul)': '#52525b',
+      'Early Split via DEL (1-18 Jul)': '#71717a',
+      'Single Ticket (3-18 Jul)': '#a1a1aa'
+    };
+
+    const OPTION_NAME_TO_ID = {
+      'Split via DEL (3-17 Jul)': 'split-3-17',
+      'No-Overnight Split via DEL (3-17 Jul)': 'split-3-17-no-overnight',
+      'Late-Night Fri Split via DEL (2-17 Jul)': 'split-2-17-mh',
+      'Single Ticket (3-17 Jul)': 'single-3-17'
+    };
+
+    const FLIGHTS = [
+      {
+        id: 'split-3-17',
+        sheetName: 'Split via DEL (3-17 Jul)',
+        badge: 'BEST VALUE · 0 SCHOOL DAYS',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        departDate: 'Sat 3 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'split',
+        airlines: 'Singapore Airlines + IndiGo',
+        ticketNote: 'Separate tickets · Re-check bags in DEL',
+        totalMinutes: 1776,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Sat 3 Jul', lines: ['7:25 AM dep'] },
+            { code: 'SIN', date: '', lines: ['~1:30 PM arr'], stop: '3h 10m stop', dep: '4:40 PM dep (SQ406)' },
+            { code: 'DEL', date: '', lines: ['8:05 PM arr'], stop: '11h 15m night', stopWarn: true, dep: 'Sun 4 Jul · 7:20 AM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['8:30 AM arr'] }
+          ],
+          totalHoursLabel: '29.6h door-to-door',
+          segments: [
+            { label: 'SYD→SIN 8.3h', hours: 8.25, color: 'bg-teal-600' },
+            { label: '3.2h SIN', hours: 3.17, color: 'bg-amber-500' },
+            { label: 'SIN→DEL 5.8h', hours: 5.75, color: 'bg-teal-600' },
+            { label: '11.3h DEL night', hours: 11.25, color: 'bg-rose-500' },
+            { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'SQ SYD↔DEL: $5,228 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['12:55 PM dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['2:10 PM arr'], stop: '7h 35m buffer', dep: '9:45 PM dep (SQ403)' },
+            { code: 'SIN', date: 'Sun 18 Jul', lines: ['5:55 AM arr'], stop: '1h 10m+ stop', dep: '7:05 AM dep (SQ241)' },
+            { code: 'SYD', date: '', lines: ['~5:55–6:55 PM arr'] }
+          ],
+          totalHoursLabel: '~23.5h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '7.6h DEL', hours: 7.58, color: 'bg-amber-500' },
+            { label: 'DEL→SIN 5.7h', hours: 5.67, color: 'bg-teal-600' },
+            { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
+            { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $5,228 (SQ) + $727 (IndiGo) round-trip'
+        },
+        price: 5955,
+        priceDisplay: '$5,955',
+        perPerson: '$1,489 / pp return',
+        priceNote: '4 pax · 8 Dec check'
+      },
+      {
+        id: 'split-3-17-no-overnight',
+        sheetName: 'No-Overnight Split via DEL (3-17 Jul)',
+        badge: 'NO DEL HOTEL · 0 SCHOOL DAYS',
+        badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+        departDate: 'Sat 3 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'split',
+        airlines: 'Singapore Airlines + IndiGo',
+        ticketNote: 'Separate tickets · 4h 15m DEL morning buffer (also 11:00 AM SYD dep)',
+        totalMinutes: 1290,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Sat 3 Jul', lines: ['6:00 PM dep'] },
+            { code: 'SIN', date: 'Sun 4 Jul', lines: ['~12:20 AM arr'], stop: '~2h stop', dep: '2:25 AM dep (SQ402)' },
+            { code: 'DEL', date: '', lines: ['5:40 AM arr'], stop: '4h 15m buffer', dep: '9:55 AM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['11:05 AM arr'] }
+          ],
+          totalHoursLabel: '21.5h door-to-door',
+          segments: [
+            { label: 'SYD→SIN 8.3h', hours: 8.25, color: 'bg-teal-600' },
+            { label: '2h SIN', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'SIN→DEL 5.9h', hours: 5.92, color: 'bg-teal-600' },
+            { label: '4.3h DEL', hours: 4.25, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 1.17, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'SQ SYD↔DEL: $5,452 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['12:55 PM dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['2:10 PM arr'], stop: '7h 35m buffer', dep: '9:45 PM dep (SQ403)' },
+            { code: 'SIN', date: 'Sun 18 Jul', lines: ['5:55 AM arr'], stop: '1h 10m+ stop', dep: '7:05 AM dep (SQ241)' },
+            { code: 'SYD', date: '', lines: ['~5:55–6:55 PM arr'] }
+          ],
+          totalHoursLabel: '~23.5h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '7.6h DEL', hours: 7.58, color: 'bg-amber-500' },
+            { label: 'DEL→SIN 5.7h', hours: 5.67, color: 'bg-teal-600' },
+            { label: '1.2h SIN', hours: 1.17, color: 'bg-amber-500' },
+            { label: 'SIN→SYD 7.7h', hours: 7.67, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $5,452 (SQ) + $727 (IndiGo) round-trip'
+        },
+        price: 6179,
+        priceDisplay: '$6,179',
+        perPerson: '$1,545 / pp return',
+        priceNote: '4 pax · 8 Dec check'
+      },
+      {
+        id: 'split-2-17-mh',
+        sheetName: 'Late-Night Fri Split via DEL (2-17 Jul)',
+        badge: 'FRI LATE NIGHT · 0 SCHOOL DAYS',
+        badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+        departDate: 'Fri 2 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'split',
+        airlines: 'Malaysia Airlines + IndiGo',
+        ticketNote: 'Separate tickets · 10:10 PM Fri dep allows full school day + 3h check-in',
+        totalMinutes: 1320,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Fri 2 Jul', lines: ['10:10 PM dep (MH)'] },
+            { code: 'KUL', date: 'Sat 3 Jul', lines: ['Morning arr'], stop: '~2h stop', dep: 'Morning dep' },
+            { code: 'DEL', date: '', lines: ['12:15 PM arr'], stop: '~3h buffer', dep: 'Afternoon dep (6E)' },
+            { code: 'LKO', date: '', lines: ['Afternoon arr'] }
+          ],
+          totalHoursLabel: '~22.0h door-to-door',
+          segments: [
+            { label: 'SYD→KUL 8.5h', hours: 8.5, color: 'bg-teal-600' },
+            { label: '2h KUL', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'KUL→DEL 5.5h', hours: 5.5, color: 'bg-teal-600' },
+            { label: '3h DEL', hours: 3.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 1.2, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'MH SYD↔DEL: $6,431 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['9:10 AM dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['10:25 AM arr'], stop: '2h 50m buffer', dep: '1:15 PM dep (MH)' },
+            { code: 'KUL', date: '', lines: ['Night arr'], stop: '~2h stop', dep: 'Night dep' },
+            { code: 'SYD', date: 'Sun 18 Jul', lines: ['10:00 AM arr'] }
+          ],
+          totalHoursLabel: '~20.3h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '2.8h DEL', hours: 2.83, color: 'bg-amber-500' },
+            { label: 'DEL→KUL 5.5h', hours: 5.5, color: 'bg-teal-600' },
+            { label: '2h KUL', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'KUL→SYD 8.5h', hours: 8.5, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $6,431 (MH) + $727 (IndiGo) round-trip'
+        },
+        price: 7158,
+        priceDisplay: '$7,158',
+        perPerson: '$1,790 / pp return',
+        priceNote: '4 pax · 8 Dec check'
+      },
+      {
+        id: 'single-3-17',
+        sheetName: 'Single Ticket (3-17 Jul)',
+        badge: 'FASTEST SINGLE · 0 SCHOOL DAYS',
+        badgeClass: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+        departDate: 'Sat 3 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · Out: clear immigration/customs in BLR (T2), drop bags at IndiGo transfer counter & shuttle to T1 (connection protected). Ret: bags checked straight through LKO → SYD.',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Sat 3 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Fastest 1-stop single-ticket ($7,340 with overnight BLR/DEL stop)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Sun 18 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $7,568 single round-trip ticket (4 pax)'
+        },
+        price: 7568,
+        priceDisplay: '$7,568',
+        perPerson: '$1,892 / pp return',
+        priceNote: '4 pax · 8 Dec check'
+      }
+,
+      {
+        id: 'flex-split-6-15',
+        sheetName: 'Flex Split via DEL (6-15 Jul)',
+        badge: 'CHEAPEST FLEX · 0 SCHOOL DAYS',
+        badgeClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        departDate: 'Tue 6 Jul 2027',
+        returnDate: 'Thu 15 Jul 2027',
+        landSyd: 'Lands SYD Fri 16 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Weekend + Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'split',
+        airlines: 'China Southern + IndiGo',
+        ticketNote: 'Separate tickets · +3d dep / -2d ret flex · Saves $432 vs Sat 3–17 Jul',
+        totalMinutes: 1545,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Tue 6 Jul', lines: ['9:45 PM dep (CZ)'] },
+            { code: 'CAN', date: 'Wed 7 Jul', lines: ['Morning arr'], stop: '~3h stop', dep: 'Afternoon dep' },
+            { code: 'DEL', date: '', lines: ['7:00 PM arr'], stop: 'Overnight / late 6E', stopWarn: true, dep: 'Thu 8 Jul morning (6E)' },
+            { code: 'LKO', date: '', lines: ['Morning arr'] }
+          ],
+          totalHoursLabel: '~25.8h door-to-door',
+          segments: [
+            { label: 'SYD→CAN 9.5h', hours: 9.5, color: 'bg-teal-600' },
+            { label: '3h CAN', hours: 3.0, color: 'bg-amber-500' },
+            { label: 'CAN→DEL 5.8h', hours: 5.8, color: 'bg-teal-600' },
+            { label: '6.3h DEL', hours: 6.3, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 1.2, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'CZ SYD↔DEL: $4,796 return  +  IndiGo DEL↔LKO: $727 return (4 pax)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Thu 15 Jul', lines: ['Morning dep (6E)'] },
+            { code: 'DEL', date: '', lines: ['Morning arr'], stop: '~3–4h buffer', dep: 'Afternoon dep (CZ)' },
+            { code: 'CAN', date: 'Fri 16 Jul', lines: ['Night arr'], stop: '~2h stop', dep: 'Night dep' },
+            { code: 'SYD', date: '', lines: ['Fri 16 Jul arr'] }
+          ],
+          totalHoursLabel: '~23.0h door-to-door',
+          segments: [
+            { label: 'LKO', hours: 1.25, color: 'bg-teal-600' },
+            { label: '3.5h DEL', hours: 3.5, color: 'bg-amber-500' },
+            { label: 'DEL→CAN 5.5h', hours: 5.5, color: 'bg-teal-600' },
+            { label: '2h CAN', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'CAN→SYD 9.5h', hours: 9.5, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Return legs included in $4,796 (CZ) + $727 (IndiGo) round-trip'
+        },
+        price: 5523,
+        priceDisplay: '$5,523',
+        perPerson: '$1,381 / pp return',
+        priceNote: '4 pax · -$432 vs 3–17 Jul'
+      },
+      {
+        id: 'flex-single-5-17',
+        sheetName: 'Flex Single Ticket (5-17 Jul)',
+        badge: 'CHEAPEST FLEX SINGLE · 0 SCHOOL DAYS',
+        badgeClass: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+        departDate: 'Mon 5 Jul 2027',
+        returnDate: 'Sat 17 Jul 2027',
+        landSyd: 'Lands SYD Sun 18 Jul',
+        schoolMissedDays: 0,
+        schoolLabel: '0 school days (Mon 19 rest)',
+        schoolClass: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+        ticketType: 'single',
+        airlines: 'Qantas + IndiGo',
+        ticketNote: 'Single ticket · +2d dep flex · Saves $648 vs Sat 3–17 Jul · Bags checked through LKO→SYD',
+        totalMinutes: 1020,
+        layoverShort: true,
+        going: {
+          nodes: [
+            { code: 'SYD', date: 'Mon 5 Jul', lines: ['9:05 AM dep (QF)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~4:50 PM arr'], stop: '~2h stop', dep: '~6:50 PM dep (6E)' },
+            { code: 'LKO', date: '', lines: ['9:35 PM arr'] }
+          ],
+          totalHoursLabel: '17.0h total',
+          segments: [
+            { label: 'SYD → India (12.3h)', hours: 12.25, color: 'bg-teal-600' },
+            { label: '2h', hours: 2.0, color: 'bg-amber-500' },
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Fastest 1-stop single ticket (+2d dep saves $648 vs Sat 3 Jul)'
+        },
+        ret: {
+          nodes: [
+            { code: 'LKO', date: 'Sat 17 Jul', lines: ['10:30 AM dep (6E)'] },
+            { code: 'BLR / DEL', date: '', lines: ['~1:15 PM arr'], stop: '~2–3h stop', dep: 'Afternoon dep (QF)' },
+            { code: 'SYD', date: 'Sun 18 Jul', lines: ['10:15 AM arr'] }
+          ],
+          totalHoursLabel: '19.3h total',
+          segments: [
+            { label: 'LKO', hours: 2.75, color: 'bg-teal-600' },
+            { label: '2.5h', hours: 2.5, color: 'bg-amber-500' },
+            { label: 'India → SYD (14.0h)', hours: 14.0, color: 'bg-teal-600' }
+          ],
+          priceBreakdown: 'Included in $6,920 single round-trip ticket (4 pax)'
+        },
+        price: 6920,
+        priceDisplay: '$6,920',
+        perPerson: '$1,730 / pp return',
+        priceNote: '4 pax · -$648 vs 3–17 Jul'
+      }
+    ];
+
+    let PRICE_HISTORY = [
+      { date: '2026-11-25', option: 'Split via DEL (3-18 Jul)', schoolDays: 1, totalAud: 5952, perPersonAud: 1488, changeVsBaseline: 0 },
+      { date: '2026-11-25', option: 'Early Split via DEL (1-18 Jul)', schoolDays: 2, totalAud: 6176, perPersonAud: 1544, changeVsBaseline: 0 },
+      { date: '2026-11-25', option: 'Single Ticket (3-18 Jul)', schoolDays: 1, totalAud: 7339, perPersonAud: 1835, changeVsBaseline: 0 },
+      { date: '2026-11-27', option: 'Split via DEL (3-18 Jul)', schoolDays: 1, totalAud: 5942, perPersonAud: 1486, changeVsBaseline: -10 },
+      { date: '2026-11-27', option: 'Early Split via DEL (1-18 Jul)', schoolDays: 2, totalAud: 6166, perPersonAud: 1542, changeVsBaseline: -10 },
+      { date: '2026-11-27', option: 'Single Ticket (3-18 Jul)', schoolDays: 1, totalAud: 7112, perPersonAud: 1778, changeVsBaseline: -227 },
+      { date: '2026-12-01', option: 'Split via DEL (3-18 Jul)', schoolDays: 1, totalAud: 5948, perPersonAud: 1487, changeVsBaseline: -4 },
+      { date: '2026-12-01', option: 'Early Split via DEL (1-18 Jul)', schoolDays: 2, totalAud: 6172, perPersonAud: 1543, changeVsBaseline: -4 },
+      { date: '2026-12-01', option: 'Single Ticket (3-18 Jul)', schoolDays: 1, totalAud: 7110, perPersonAud: 1778, changeVsBaseline: -229 },
+      { date: '2026-12-08', option: 'Split via DEL (3-17 Jul)', schoolDays: 0, totalAud: 5955, perPersonAud: 1489, changeVsBaseline: 0 },
+      { date: '2026-12-08', option: 'No-Overnight Split via DEL (3-17 Jul)', schoolDays: 0, totalAud: 6179, perPersonAud: 1545, changeVsBaseline: 0 },
+      { date: '2026-12-08', option: 'Late-Night Fri Split via DEL (2-17 Jul)', schoolDays: 0, totalAud: 7158, perPersonAud: 1790, changeVsBaseline: 0 },
+      { date: '2026-12-08', option: 'Single Ticket (3-17 Jul)', schoolDays: 0, totalAud: 7568, perPersonAud: 1892, changeVsBaseline: 0 }
+    ];
+
+    let activeTab = 'board';
+    let activeFilter = 'zero-school';
+    let activeSort = 'price';
+    let historyChartInstance = null;
+
+    function getOptionColor(optName, idx) {
+      if (OPTION_COLORS[optName]) return OPTION_COLORS[optName];
+      const color = PALETTE[idx % PALETTE.length];
+      OPTION_COLORS[optName] = color;
+      return color;
+    }
+
+    function parseCsv(text) {
+      const rows = [];
+      let row = [];
+      let val = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            val += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            val += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(val.trim());
+            val = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+            i++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(val.trim());
+            rows.push(row);
+            row = [];
+            val = '';
+          } else {
+            val += ch;
+          }
+        }
+      }
+      if (val.length > 0 || row.length > 0) {
+        row.push(val.trim());
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseNum(str) {
+      if (str === undefined || str === null) return NaN;
+      const cleaned = String(str).replace(/[^0-9.-]/g, '');
+      return cleaned ? Number(cleaned) : NaN;
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '1 Dec 2026';
+      const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return iso;
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${Number(m[3])} ${months[Number(m[2]) - 1]} ${m[1]}`;
+    }
+
+    function parseScheduleToNodes(scheduleStr, isGoing) {
+      const durMatch = scheduleStr.match(/\[([^\]]+)\]/);
+      const totalHoursLabel = durMatch ? durMatch[1] : '—';
+      const clean = scheduleStr.replace(/\[[^\]]+\]/g, '').trim();
+      const parts = clean.split(/\s*->\s*/);
+      const nodes = parts.map((p, idx) => {
+        const airportMatch = p.match(/\b(SYD|WSI|SIN|DEL|BLR|BOM|LKO|KUL|BKK|DOH|DXB)\b/);
+        const code = airportMatch ? airportMatch[1] : (idx === 0 ? (isGoing ? 'SYD' : 'LKO') : `STOP ${idx}`);
+        return {
+          code,
+          date: '',
+          lines: [p.trim()]
+        };
+      });
+      const hoursNum = parseNum(totalHoursLabel) || 20;
+      return {
+        nodes: nodes.slice(0, 4),
+        totalHoursLabel,
+        minutes: Math.round(hoursNum * 60),
+        segments: [{ label: `${totalHoursLabel}`, hours: Math.min(hoursNum, MAX_HOURS), color: 'bg-teal-600' }],
+        priceBreakdown: scheduleStr
+      };
+    }
+
+    function makeRouteNodes(nodes) {
+      const colsClass = nodes.length >= 4 ? 'grid-cols-4' : nodes.length === 3 ? 'grid-cols-3' : 'grid-cols-2';
+      return `
+        <div class="grid ${colsClass} gap-1.5 sm:gap-3 items-start">
+          ${nodes.map((n, idx) => {
+            const stopBadge = n.stop
+              ? `<span class="inline-block my-0.5 px-1 sm:px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold rounded border leading-tight ${n.stopWarn ? 'bg-rose-500/15 text-rose-300 border-rose-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">${n.stop}</span>`
+              : '';
+            const depLine = n.dep ? `<div class="text-[10px] sm:text-[11px] font-medium text-zinc-200 tabular-nums leading-tight">${n.dep}</div>` : '';
+            const arrow = idx < nodes.length - 1 ? `<span class="text-zinc-600 font-normal ml-1">→</span>` : '';
+            return `
+              <div class="min-w-0">
+                <div class="font-bold text-white text-xs sm:text-[13px] flex items-center">${n.code}${arrow}</div>
+                ${n.date ? `<div class="text-[10px] sm:text-[11px] font-semibold text-teal-400 leading-tight">${n.date}</div>` : ''}
+                ${n.lines.map((l) => `<div class="text-[10px] sm:text-[11px] text-zinc-400 tabular-nums leading-tight">${l}</div>`).join('')}
+                ${stopBadge}
+                ${depLine}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function makeProportionalBar(segments) {
+      const bars = segments
+        .map((seg) => {
+          const pct = Math.max(2, (seg.hours / MAX_HOURS) * 100).toFixed(2);
+          const labelHtml = seg.hours >= 4.5
+            ? seg.label
+            : seg.hours >= 2.5
+              ? `<span class="hidden sm:inline">${seg.label}</span>`
+              : '';
+          return `<div style="width:${pct}%" class="${seg.color} h-4 sm:h-5 flex items-center justify-center text-[9px] sm:text-[10px] font-semibold text-white truncate px-0.5 sm:px-1" title="${seg.label}">${labelHtml}</div>`;
+        })
+        .join('');
+      return `
+        <div class="w-full rounded-full sm:rounded-md bg-zinc-800 overflow-hidden flex items-center gap-0.5 my-2">
+          ${bars}
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      const totalCount = FLIGHTS.length;
+      const compliantCount = FLIGHTS.filter((f) => f.schoolMissedDays <= 2).length;
+      document.getElementById('filterAllBtn').textContent = `All (${totalCount})`;
+      document.getElementById('filterZeroBtn').textContent = `0 School Days (${compliantCount})`;
+
+      let list = FLIGHTS.filter((f) => {
+        if (activeFilter === 'zero-school') return f.schoolMissedDays <= 2;
+        if (activeFilter === 'single') return f.ticketType === 'single';
+        if (activeFilter === 'split') return f.ticketType === 'split';
+        if (activeFilter === 'short-layover') return f.layoverShort;
+        return true;
+      });
+
+      list.sort((a, b) => {
+        if (activeSort === 'duration') return a.totalMinutes - b.totalMinutes;
+        if (activeSort === 'school') return a.schoolMissedDays - b.schoolMissedDays || a.price - b.price;
+        return a.price - b.price;
+      });
+
+      const accentBorders = [
+        'border-l-emerald-400',
+        'border-l-amber-400',
+        'border-l-violet-400',
+        'border-l-sky-400',
+        'border-l-rose-400',
+        'border-l-zinc-400'
+      ];
+      const container = document.getElementById('flightRows');
+      container.innerHTML = list.map((f, idx) => {
+        const outTime = f.going.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
+        const retTime = f.ret.totalHoursLabel.replace(' door-to-door', '').replace(' total', '');
+        const accent = accentBorders[idx % accentBorders.length];
+
+        return `
+          <div class="bg-zinc-900 rounded-xl border-2 border-zinc-700 border-l-4 ${accent} shadow-lg p-3.5 sm:p-4 space-y-3">
+            <!-- Card Header -->
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-2.5 border-b border-zinc-700/70">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded bg-zinc-800 text-zinc-200 border border-zinc-600">#${idx + 1}</span>
+                  <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide rounded border ${f.badgeClass}">${f.badge}</span>
+                  <span class="font-bold text-white text-sm">${f.departDate} ↔ ${f.returnDate}</span>
+                  <span class="text-xs text-zinc-400">· ${f.landSyd}</span>
+                  <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md border ${f.schoolClass}">${f.schoolLabel}</span>
+                </div>
+                <div class="text-xs text-zinc-300">
+                  <span class="font-semibold text-white">${f.airlines}</span>
+                  <span class="text-zinc-500 mx-1.5">·</span>
+                  <span class="text-zinc-400">${f.ticketNote}</span>
+                </div>
+              </div>
+
+              <div class="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-start gap-2 sm:gap-0 shrink-0 tabular-nums">
+                <div class="text-xl font-extrabold text-white leading-tight">${f.priceDisplay}</div>
+                <div class="text-xs font-semibold text-teal-400">${f.perPerson}</div>
+                <div class="text-[11px] text-zinc-400 hidden sm:block">${f.priceNote}</div>
+              </div>
+            </div>
+
+            <!-- Going Row -->
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-zinc-700 text-zinc-100">Going</span>
+                <div class="text-xs font-bold text-white tabular-nums">${outTime} <span class="text-[10px] font-semibold uppercase text-zinc-400">Out</span></div>
+              </div>
+              ${makeRouteNodes(f.going.nodes)}
+              ${makeProportionalBar(f.going.segments)}
+              <div class="text-[11px] font-medium text-teal-400 tabular-nums">${f.going.priceBreakdown}</div>
+            </div>
+
+            <!-- Return Row -->
+            <div class="pt-2.5 border-t border-dashed border-zinc-800">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-teal-700 text-white">Return</span>
+                <div class="text-xs font-bold text-teal-400 tabular-nums">${retTime} <span class="text-[10px] font-semibold uppercase text-zinc-400">Ret</span></div>
+              </div>
+              ${makeRouteNodes(f.ret.nodes)}
+              ${makeProportionalBar(f.ret.segments)}
+              <div class="text-[11px] font-medium text-zinc-400 tabular-nums">${f.ret.priceBreakdown}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateKpis(latestDateStr) {
+      const compliant = FLIGHTS.filter((f) => f.schoolMissedDays <= 2);
+      const cheapest = [...compliant].sort((a, b) => a.price - b.price)[0];
+      const cheapestSingle = [...compliant.filter((f) => f.ticketType === 'single')].sort((a, b) => a.price - b.price)[0];
+
+      if (cheapest) {
+        document.getElementById('kpiCheapestTotal').textContent = `$${cheapest.price.toLocaleString()} AUD`;
+        document.getElementById('kpiCheapestSub').textContent = `${cheapest.sheetName || cheapest.departDate} · ${cheapest.perPerson.replace(' return', '')}`;
+      }
+      if (cheapestSingle) {
+        document.getElementById('kpiSingleTotal').textContent = `$${cheapestSingle.price.toLocaleString()} AUD`;
+        document.getElementById('kpiSingleSub').textContent = `${cheapestSingle.departDate.replace(' 2027', '')} – ${cheapestSingle.returnDate.replace(' 2027', '')} · ${cheapestSingle.going.totalHoursLabel.replace(' total', '')} out · ${cheapestSingle.perPerson.replace(' return', '')}`;
+      }
+      if (latestDateStr) {
+        const formatted = formatDisplayDate(latestDateStr);
+        document.getElementById('kpiLastChecked').textContent = formatted;
+        document.getElementById('topLastChecked').textContent = formatted;
+      }
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyRows');
+      const sortedHistory = [...PRICE_HISTORY].sort((a, b) => b.date.localeCompare(a.date) || a.totalAud - b.totalAud);
+      const uniqueDates = [...new Set(PRICE_HISTORY.map((r) => r.date))].sort();
+      const activeNames = new Set(FLIGHTS.filter((f) => f.sheetName).map((f) => f.sheetName));
+
+      const checksLabel = `${uniqueDates.length} ${uniqueDates.length === 1 ? 'Check' : 'Checks'}`;
+      document.getElementById('historyCountBadge').textContent = `${checksLabel} Logged`;
+      document.getElementById('historyTabBadge').textContent = checksLabel;
+
+      const options = [...new Set(PRICE_HISTORY.map((r) => r.option))];
+      tbody.innerHTML = sortedHistory.map((row) => {
+        const color = getOptionColor(row.option, options.indexOf(row.option));
+        const isTracked = activeNames.has(row.option);
+        const statusPill = isTracked
+          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/25 text-[10px] font-semibold">Active</span>'
+          : '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 border border-zinc-700 text-[10px] font-semibold">Archived</span>';
+
+        const changeBadge = row.changeVsBaseline === 0
+          ? '<span class="px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold">$0 (Baseline)</span>'
+          : row.changeVsBaseline < 0
+            ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">-$${Math.abs(row.changeVsBaseline).toLocaleString()}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-semibold">+$${row.changeVsBaseline.toLocaleString()}</span>`;
+
+        return `
+          <tr>
+            <td class="py-2 pr-3 text-zinc-400">${row.date}</td>
+            <td class="py-2 px-3 font-semibold text-zinc-100">
+              <span class="inline-block w-2 h-2 rounded-full mr-1.5" style="background-color:${color}"></span>${row.option}
+            </td>
+            <td class="py-2 px-3 text-center">${statusPill}</td>
+            <td class="py-2 px-3 text-center text-zinc-300">${row.schoolDays}</td>
+            <td class="py-2 px-3 text-right font-bold text-white">$${row.totalAud.toLocaleString()}</td>
+            <td class="py-2 px-3 text-right text-teal-400 font-semibold">$${row.perPersonAud.toLocaleString()}</td>
+            <td class="py-2 pl-3 text-right">${changeBadge}</td>
+          </tr>
+        `;
+      }).join('');
+
+      function updateScrubBar(dateIndex) {
+        const idx = Math.max(0, Math.min(uniqueDates.length - 1, dateIndex));
+        const d = uniqueDates[idx];
+        if (!d) return;
+        const dateEl = document.getElementById('scrubDateLabel');
+        const valsEl = document.getElementById('scrubValues');
+        if (dateEl) dateEl.textContent = formatDisplayDate(d);
+        if (valsEl) {
+          valsEl.innerHTML = options.map((opt, oIdx) => {
+            const color = getOptionColor(opt, oIdx);
+            const match = PRICE_HISTORY.find((r) => r.date === d && r.option === opt);
+            if (!match) return '';
+            const shortOpt = opt.replace(' via DEL', '').replace(' (3-18 Jul)', '').replace(' (1-18 Jul)', ' (1–18)');
+            const diffStr = match.changeVsBaseline === 0
+              ? 'base'
+              : `${match.changeVsBaseline < 0 ? '-' : '+'}$${Math.abs(match.changeVsBaseline)}`;
+            return `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full" style="background-color:${color}"></span>
+                <span class="text-zinc-300">${shortOpt}:</span>
+                <span class="font-bold text-white">$${match.totalAud.toLocaleString()}</span>
+                <span class="text-[10px] ${match.changeVsBaseline < 0 ? 'text-emerald-400' : 'text-zinc-500'}">(${diffStr})</span>
+              </span>
+            `;
+          }).join('');
+        }
+      }
+
+      if (uniqueDates.length > 0) {
+        updateScrubBar(uniqueDates.length - 1);
+      }
+
+      const ctx = document.getElementById('priceHistoryChart');
+      if (ctx && window.Chart) {
+        if (historyChartInstance) {
+          historyChartInstance.destroy();
+        }
+        const datasets = options.map((opt, idx) => {
+          const color = getOptionColor(opt, idx);
+          return {
+            label: opt.replace(' via DEL', ''),
+            data: uniqueDates.map((d) => {
+              const match = PRICE_HISTORY.find((r) => r.date === d && r.option === opt);
+              return match ? match.totalAud : null;
+            }),
+            borderColor: color,
+            backgroundColor: color,
+            spanGaps: true,
+            tension: 0.25,
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointHoverRadius: 7
+          };
+        });
+
+        const verticalCrosshairPlugin = {
+          id: 'verticalCrosshair',
+          afterDraw(chart) {
+            const active = chart.tooltip && chart.tooltip.getActiveElements && chart.tooltip.getActiveElements();
+            if (!active || active.length === 0) return;
+            const x = active[0].element.x;
+            const { top, bottom } = chart.chartArea;
+            const c = chart.ctx;
+            c.save();
+            c.beginPath();
+            c.setLineDash([4, 4]);
+            c.lineWidth = 1.5;
+            c.strokeStyle = 'rgba(45, 212, 191, 0.85)';
+            c.moveTo(x, top);
+            c.lineTo(x, bottom);
+            c.stroke();
+            c.restore();
+          }
+        };
+
+        historyChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: uniqueDates.map((d) => formatDisplayDate(d).replace(' 2026', '').replace(' 2027', '')),
+            datasets
+          },
+          plugins: [verticalCrosshairPlugin],
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+            interaction: {
+              mode: 'index',
+              intersect: false
+            },
+            onHover: (event, elements) => {
+              if (elements && elements.length > 0) {
+                updateScrubBar(elements[0].index);
+              }
+            },
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#d4d4d8',
+                  boxWidth: 10,
+                  font: { size: 11 }
+                }
+              },
+              tooltip: {
+                mode: 'index',
+                intersect: false,
+                backgroundColor: '#18181b',
+                borderColor: '#3f3f46',
+                borderWidth: 1,
+                titleColor: '#2dd4bf',
+                bodyColor: '#f4f4f5',
+                callbacks: {
+                  label: (c) => c.parsed.y !== null ? `${c.dataset.label}: $${c.parsed.y.toLocaleString()} AUD` : ''
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: false,
+                ticks: {
+                  color: '#a1a1aa',
+                  callback: (v) => '$' + v.toLocaleString(),
+                  font: { size: 11 }
+                },
+                grid: { color: '#27272a' }
+              },
+              x: {
+                ticks: {
+                  color: '#d4d4d8',
+                  font: { size: 11 }
+                },
+                grid: { color: '#18181b' }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      const boardEl = document.getElementById('boardTab');
+      const historyEl = document.getElementById('historyTab');
+      const boardBtn = document.getElementById('tabBoardBtn');
+      const historyBtn = document.getElementById('tabHistoryBtn');
+
+      if (tab === 'history') {
+        boardEl.classList.add('hidden');
+        historyEl.classList.remove('hidden');
+        boardBtn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:bg-zinc-800 transition';
+        historyBtn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white border border-teal-500 transition flex items-center gap-1.5';
+        renderHistory();
+      } else {
+        historyEl.classList.add('hidden');
+        boardEl.classList.remove('hidden');
+        boardBtn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white border border-teal-500 transition';
+        historyBtn.className = 'tab-btn px-3.5 py-1.5 rounded-lg text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:bg-zinc-800 transition flex items-center gap-1.5';
+      }
+    }
+
+    async function syncFromSheet() {
+      const btn = document.getElementById('syncNowBtn');
+      const noteEl = document.getElementById('kpiSyncNote');
+      btn.textContent = 'Syncing...';
+      btn.disabled = true;
+
+      try {
+        const cacheBust = `&_=${Date.now()}`;
+        const latestUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=Latest%20Fares${cacheBust}`;
+        const historyUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=History%20Log${cacheBust}`;
+
+        const [latestRes, historyRes] = await Promise.all([fetch(latestUrl), fetch(historyUrl)]);
+        if (!latestRes.ok || !historyRes.ok) throw new Error('Sheet not publicly readable');
+
+        const [latestText, historyText] = await Promise.all([latestRes.text(), historyRes.text()]);
+        if (latestText.trim().startsWith('<') || historyText.trim().startsWith('<')) {
+          throw new Error('Sheet requires sign-in');
+        }
+
+        const latestRows = parseCsv(latestText);
+        const historyRows = parseCsv(historyText);
+
+        let latestDate = '';
+        const baselineMap = {};
+        const parsedHistory = [];
+
+        for (let i = 1; i < historyRows.length; i++) {
+          const r = historyRows[i];
+          if (!r || !r[0] || !r[1]) continue;
+          const date = r[0];
+          const option = r[1];
+          const schoolDays = parseNum(r[5]) || 1;
+          const totalAud = parseNum(r[6]);
+          const perPersonAud = parseNum(r[7]);
+          const changeVsBaseline = parseNum(r[8]);
+          if (isNaN(totalAud)) continue;
+          if (!baselineMap[option]) baselineMap[option] = totalAud;
+          parsedHistory.push({
+            date,
+            option,
+            schoolDays,
+            totalAud,
+            perPersonAud: isNaN(perPersonAud) ? Math.round(totalAud / 4) : perPersonAud,
+            changeVsBaseline: isNaN(changeVsBaseline) ? (totalAud - baselineMap[option]) : changeVsBaseline
+          });
+          if (date > latestDate) latestDate = date;
+        }
+
+        if (parsedHistory.length > 0) {
+          PRICE_HISTORY = parsedHistory;
+        }
+
+        for (let i = 1; i < latestRows.length; i++) {
+          const r = latestRows[i];
+          if (!r || !r[0]) continue;
+          const name = r[0];
+          const departRaw = r[1] || '';
+          const returnRaw = r[2] || '';
+          const landRaw = r[3] || '';
+          const schoolDays = parseNum(r[4]);
+          const airlinesRaw = r[5] || '';
+          const goingRaw = r[6] || '';
+          const retRaw = r[7] || '';
+          const totalAud = parseNum(r[9]);
+          const perPerson = parseNum(r[10]);
+          const checked = r[11] || latestDate;
+          const notes = r[12] || '';
+
+          const id = OPTION_NAME_TO_ID[name];
+          let flight = FLIGHTS.find((f) => f.id === id || f.sheetName === name);
+
+          if (!flight && !isNaN(totalAud)) {
+            const isSplit = /separate|split/i.test(airlinesRaw) || /split/i.test(name);
+            const goingParsed = parseScheduleToNodes(goingRaw, true);
+            const retParsed = parseScheduleToNodes(retRaw, false);
+            const days = isNaN(schoolDays) ? 2 : schoolDays;
+            flight = {
+              id: `dynamic-${i}`,
+              sheetName: name,
+              badge: 'NEW TRACKED OPTION',
+              badgeClass: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+              departDate: formatDisplayDate(departRaw),
+              returnDate: formatDisplayDate(returnRaw),
+              landSyd: `Lands SYD ${formatDisplayDate(landRaw)}`,
+              schoolMissedDays: days,
+              schoolLabel: `${days} school ${days === 1 ? 'day' : 'days'} (incl. rest)`,
+              schoolClass: days <= 1 ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+              ticketType: isSplit ? 'split' : 'single',
+              airlines: airlinesRaw.replace(/\s*\([^)]*\)/g, ''),
+              ticketNote: notes || airlinesRaw,
+              totalMinutes: goingParsed.minutes,
+              layoverShort: true,
+              going: goingParsed,
+              ret: retParsed,
+              price: totalAud,
+              priceDisplay: `$${totalAud.toLocaleString()}`,
+              perPerson: `$${(isNaN(perPerson) ? Math.round(totalAud / 4) : perPerson).toLocaleString()} / pp return`,
+              priceNote: '4 pax · Live from Sheet'
+            };
+            FLIGHTS.push(flight);
+          } else if (flight) {
+            if (!isNaN(totalAud)) {
+              flight.price = totalAud;
+              flight.priceDisplay = `$${totalAud.toLocaleString()}`;
+              flight.perPerson = `$${(isNaN(perPerson) ? Math.round(totalAud / 4) : perPerson).toLocaleString()} / pp return`;
+              const base = baselineMap[name];
+              if (base !== undefined) {
+                const diff = totalAud - base;
+                flight.priceNote = diff === 0 ? '4 pax · Baseline' : `4 pax · ${diff < 0 ? '-' : '+'}$${Math.abs(diff).toLocaleString()} vs baseline`;
+              }
+            }
+            if (notes) {
+              flight.ticketNote = flight.ticketType === 'split'
+                ? `Separate tickets · ${notes}`
+                : `Single ticket · ${notes}`;
+            }
+          }
+          if (checked && checked > latestDate) latestDate = checked;
+        }
+
+        renderTable();
+        renderHistory();
+        updateKpis(latestDate);
+        noteEl.textContent = 'Live synced from Google Sheet';
+        noteEl.className = 'text-xs text-emerald-400';
+      } catch (err) {
+        noteEl.textContent = 'Snapshot (8 Dec) · Set Sheet to "Anyone with link" for live sync';
+        noteEl.className = 'text-xs text-amber-400';
+      } finally {
+        btn.textContent = 'Sync Sheet';
+        btn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('filterBar').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll('.filter-btn').forEach((b) => {
+        if (b.dataset.filter === activeFilter) {
+          b.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-teal-600 text-white border border-teal-500 transition';
+        } else {
+          b.className = 'filter-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-zinc-800 border border-zinc-700 text-zinc-200 hover:bg-zinc-700 transition';
+        }
+      });
+      renderTable();
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      activeSort = e.target.value;
+      renderTable();
+    });
+
+    document.getElementById('syncNowBtn').addEventListener('click', syncFromSheet);
+
+    renderTable();
+    renderHistory();
+    updateKpis('2026-12-08');
+    syncFromSheet();
+  </script>
+</body>
+</html>
