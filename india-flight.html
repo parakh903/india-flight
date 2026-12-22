@@ -41,6 +41,7 @@ svg.sp{width:120px;height:30px}
 .tot{font-size:13px;color:var(--mute);margin:0 0 4px}.tot b{color:var(--ink)}.tkt{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px}
 .wait{margin:2px 0 2px 106px;font-size:12px;color:var(--mute)}.wait.bad{color:var(--warn);font-weight:600}.key{font-size:12px;color:var(--mute);margin:-8px 0 14px}
 @media(max-width:380px){.wait{margin-left:94px}}
+details.pass>summary{list-style:none;cursor:pointer}details.pass>summary::-webkit-details-marker{display:none}.hint{font-size:12px;color:var(--acc);margin-top:4px}details[open] .hint{display:none}.mins{font-size:13px;color:var(--mute);margin-top:2px}
 </style>
 </head>
 <body>
@@ -87,14 +88,16 @@ function legs(title,ls,thr){var it=[],fly=0,wait=0,bar='',h='<div class="leg"><h
  return h+'</div>'}
 function card(o,best,pax,thr){var d=o.prevTotal==null?'':o.total<o.prevTotal?'<span class="delta down">down '+money(o.prevTotal-o.total)+' since last check</span>':o.total>o.prevTotal?'<span class="delta up">up '+money(o.total-o.prevTotal)+' since last check</span>':'<span class="delta flat">unchanged since last check</span>';
  var chips=(o.split?'<span class="chip w">Separate tickets: a missed connection is not rebooked</span>':'<span class="chip">One booking each way</span>')+(o.total<=o.lowTotal?'<span class="chip">Lowest so far</span>':'<span class="chip">Lowest so far '+money(o.lowTotal)+'</span>');
- return '<article class="pass'+(best?' best':'')+'"><div class="top"><div><h2>'+(best?'Cheapest now: ':'')+esc(o.label.replace('Single ticket from','One ticket each way from'))+'</h2>'+d+'</div><div><div class="price">'+money(o.total)+'</div><div class="pp">'+money(o.perPerson)+' each, '+pax+' people</div></div></div>'
- +'<div class="perf"></div>'+legs('Going',o.out,thr)+'<div class="perf"></div>'+legs('Coming home',o.ret,thr)
- +'<div class="foot"><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips+'</div>'+spark(o._h)+'</div></article>'}
+ var lab=esc(o.label.replace('Single ticket from','One ticket each way from'))+(o.kind==='fast'?' (quickest)':best?'':o.kind==='cheap'?' (cheapest)':'');
+ var tm=o.outMins?'<div class="mins">Going '+dur(o.outMins)+', coming home '+dur(o.retMins)+'</div>':'';
+ var head='<div class="top"><div><h2>'+(best?'Cheapest now: ':'')+lab+'</h2>'+d+tm+(best?'':'<div class="hint">Tap to see flights</div>')+'</div><div><div class="price">'+money(o.total)+'</div><div class="pp">'+money(o.perPerson)+' each, '+pax+' people</div></div></div>';
+ var body='<div class="perf"></div>'+legs('Going',o.out,thr)+'<div class="perf"></div>'+legs('Coming home',o.ret,thr)+'<div class="foot"><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips+'</div>'+spark(o._h)+'</div>';
+ return best?'<article class="pass best">'+head+body+'</article>':'<details class="pass"><summary>'+head+'</summary>'+body+'</details>'}
 function render(d){var m=d.meta,L=document.getElementById('list');
- if(!m||!d.options||!d.options.length){document.getElementById('status').textContent='No fares yet.';L.innerHTML='<div class="msg">The first check runs on Tuesday or Friday at 7 am. To run it now, open the sheet and run runCheck.</div>';return}
+ if(!m||!d.options||!d.options.length){document.getElementById('status').textContent=m?'No flights fit your rules.':'No fares yet.';L.innerHTML='<div class="msg">'+(m?'Nothing found within the time limit. Raise max_total_hrs or widen the dates in the Settings tab.':'The first check runs on Tuesday or Friday at 7 am. To run it now, open the sheet and run runCheck.')+'</div>';return}
  var w=m.windows,pax=w.pax,days=Math.floor((Date.now()-Date.parse(m.checked))/864e5);
  document.getElementById('sub').textContent=pax+' people, home in Wentworthville';
- document.getElementById('rules').innerHTML=['Land in Sydney by '+dt(w.landBy+' 00:00').day,'Friday '+dt(w.firstDay+' 00:00').day.split(' ').slice(1).join(' ')+': late flights only','No Air India','At least '+w.minGap+'h between separate tickets'].map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
+ document.getElementById('rules').innerHTML=['Land in Sydney by '+dt(w.landBy+' 00:00').day,'Friday '+dt(w.firstDay+' 00:00').day.split(' ').slice(1).join(' ')+': late flights only','No Air India','At least '+w.minGap+'h between separate tickets'].concat(m.maxHrs?['Each way under '+m.maxHrs+'h in total']:[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
  var c=dt(m.checked.replace('T',' ').slice(0,16));
  document.getElementById('status').innerHTML=(m.sample?'<span class="w">Sample data. Add your web app URL to show real fares.</span> ':'')+'Checked <b>'+c.day+', '+c.time+'</b>. '+m.searches+' of '+m.planned+' searches worked, '+m.month+' used this month.'+(days>5?' <span class="w">This is '+days+' days old. Check the sheet’s Log tab.</span>':'')+(m.errorCount?' <span class="w">'+m.errorCount+' search'+(m.errorCount>1?'es':'')+' failed.</span>':'');
  L.innerHTML=d.options.map(function(o,i){o._h=(d.history||{})[o.id];return card(o,i===0,pax,w.minGap)}).join('')}
