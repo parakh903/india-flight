@@ -37,6 +37,10 @@ h1{font:600 26px/1.15 Georgia,"Times New Roman",serif;margin:6px 0 4px}
 svg.sp{width:120px;height:30px}
 .msg{padding:24px;text-align:center;color:var(--mute)}
 @media(max-width:380px){.row{grid-template-columns:84px 1fr}.gap{margin-left:94px}}
+.bar{display:flex;gap:2px;height:14px;margin:2px 0 6px}.bar i{display:block;min-width:3px;border-radius:3px}.bar .f{background:var(--acc)}.bar .l{background:var(--line)}.bar .s{background:repeating-linear-gradient(45deg,var(--warn) 0 4px,transparent 4px 8px)}
+.tot{font-size:13px;color:var(--mute);margin:0 0 4px}.tot b{color:var(--ink)}.tkt{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px}
+.wait{margin:2px 0 2px 106px;font-size:12px;color:var(--mute)}.wait.bad{color:var(--warn);font-weight:600}.key{font-size:12px;color:var(--mute);margin:-8px 0 14px}
+@media(max-width:380px){.wait{margin-left:94px}}
 </style>
 </head>
 <body>
@@ -45,6 +49,7 @@ svg.sp{width:120px;height:30px}
 <p class="sub" id="sub">Two adults, two children</p>
 <ul class="rules" id="rules"></ul>
 <p class="status" id="status">Loading fares…</p>
+<p class="key">Bars: blue is flying, grey is waiting on one ticket, striped is waiting between separate tickets.</p>
 <div id="list"></div>
 </main>
 <script>
@@ -64,11 +69,21 @@ function hm(h){var m=Math.round(h*60);return Math.floor(m/60)+'h '+('0'+m%60).sl
 function spark(h){if(!h||h.length<2)return '';var v=h.map(function(x){return x[1]}),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),r=hi-lo||1;
  var pts=v.map(function(y,i){return (i/(v.length-1)*116+2).toFixed(1)+','+(26-(y-lo)/r*22).toFixed(1)}).join(' ');
  return '<svg class="sp" viewBox="0 0 120 30" role="img" aria-label="Price history, low '+money(lo)+', high '+money(hi)+'"><polyline points="'+pts+'" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/></svg>'}
-function legs(title,ls,minGap){var h='<div class="leg"><h3>'+title+'</h3>';
- ls.forEach(function(l,i){var a=dt(l.dep),b=dt(l.arr);
-  if(i){var g=(Date.parse(l.dep.replace(' ','T')+'Z')-Date.parse(ls[i-1].arr.replace(' ','T')+'Z'))/36e5;
-   h+='<div class="gap'+(g<minGap+1?' bad':'')+'">'+hm(g)+' at '+esc(l.from)+' on separate tickets. Collect bags and check in again.</div>'}
-  h+='<div class="row"><div class="t"><b>'+a.time+'</b>'+a.day+'</div><div class="r"><b>'+esc(l.from)+' to '+esc(l.to)+'</b><small>'+esc(l.airlines)+' · '+esc(l.flights)+' · lands '+b.day+' '+b.time+'</small></div></div>'});
+function ms(s){return Date.parse(s.replace(' ','T')+'Z')}
+function dur(m){m=Math.max(0,Math.round(m));return Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m'}
+function legs(title,ls,thr){var it=[],fly=0,wait=0,bar='',h='<div class="leg"><h3>'+title+'</h3>';
+ ls.forEach(function(l,i){
+  if(i)it.push({k:'sep',d:Math.round((ms(l.dep)-ms(ls[i-1].arr))/6e4),at:l.from});
+  it.push({k:'tkt',l:l,n:i+1,of:ls.length});
+  var S=l.segs&&l.segs.length?l.segs:[{from:l.from,to:l.to,dep:l.dep,arr:l.arr,n:l.flights,al:l.airlines,d:l.mins||0}];
+  S.forEach(function(s,j){if(j)it.push({k:'lay',d:l.lay&&l.lay[j-1]?l.lay[j-1].d:0,at:s.from});it.push({k:'fly',s:s})})});
+ it.forEach(function(x){if(x.k==='fly'){fly+=x.s.d;bar+='<i class="f" style="flex:'+x.s.d+'"></i>'}else if(x.k!=='tkt'){wait+=x.d;bar+='<i class="'+(x.k==='sep'?'s':'l')+'" style="flex:'+x.d+'"></i>'}});
+ h+='<div class="bar" role="img" aria-label="Flying '+dur(fly)+', waiting '+dur(wait)+'">'+bar+'</div><div class="tot"><b>'+dur(fly+wait)+'</b> in total: flying '+dur(fly)+', waiting '+dur(wait)+'</div>';
+ it.forEach(function(x){
+  if(x.k==='tkt')h+='<div class="tkt">'+(x.of>1?'Ticket '+x.n+' of '+x.of+': ':'Ticket: ')+esc(x.l.from)+' to '+esc(x.l.to)+', '+money(x.l.price)+' for the family</div>';
+  else if(x.k==='lay')h+='<div class="wait">'+dur(x.d)+' wait in '+esc(x.at)+', same ticket</div>';
+  else if(x.k==='sep')h+='<div class="wait bad">'+dur(x.d)+' wait in '+esc(x.at)+' between tickets. Collect bags and check in again.</div>';
+  else{var s=x.s,a=dt(s.dep),b=dt(s.arr);h+='<div class="row"><div class="t"><b>'+a.time+'</b>'+a.day+'</div><div class="r"><b>'+esc(s.from)+' to '+esc(s.to)+'</b><small>'+esc(s.al)+' · '+esc(s.n)+' · '+dur(s.d)+'<br>lands '+b.day+' '+b.time+'</small></div></div>'}});
  return h+'</div>'}
 function card(o,best,pax,thr){var d=o.prevTotal==null?'':o.total<o.prevTotal?'<span class="delta down">down '+money(o.prevTotal-o.total)+' since last check</span>':o.total>o.prevTotal?'<span class="delta up">up '+money(o.total-o.prevTotal)+' since last check</span>':'<span class="delta flat">unchanged since last check</span>';
  var chips=(o.split?'<span class="chip w">Separate tickets: a missed connection is not rebooked</span>':'<span class="chip">One booking each way</span>')+(o.total<=o.lowTotal?'<span class="chip">Lowest so far</span>':'<span class="chip">Lowest so far '+money(o.lowTotal)+'</span>');
