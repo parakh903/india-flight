@@ -1,109 +1,659 @@
 <!DOCTYPE html>
-<html lang="en-AU">
+<html lang="en" class="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sydney to Lucknow, July 2027</title>
-<style>
-:root{--bg:#e9eef3;--card:#fbfcfd;--ink:#0e1a2b;--mute:#5a6879;--line:#c9d3de;--acc:#0a5f73;--good:#1b7f4b;--warn:#a85a00;--bad:#b3261e;--chip:#e3ebf2}
-@media(prefers-color-scheme:dark){:root{--bg:#0b121b;--card:#131d29;--ink:#e8eef5;--mute:#93a3b5;--line:#2a3a4c;--acc:#5cc3d8;--good:#58c98a;--warn:#f0a64a;--bad:#ff8a80;--chip:#1c2a39}}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-main{max-width:720px;margin:0 auto;padding:18px 14px 40px}
-h1{font:600 26px/1.15 Georgia,"Times New Roman",serif;margin:6px 0 4px}
-.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
-.rules{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-.rules li{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px}
-.status{font-size:13px;color:var(--mute);margin:0 0 16px}
-.status b{color:var(--ink)}.status .w{color:var(--warn);font-weight:600}
-.pass{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:0 0 16px;position:relative;overflow:hidden}
-.pass.best{border:2px solid var(--acc)}
-.top{padding:16px 16px 12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-end}
-.top h2{font:600 16px/1.2 -apple-system,"Segoe UI",sans-serif;margin:0 0 4px}
-.price{font:600 34px/1 Georgia,serif;letter-spacing:-.5px}.best .price{font-size:44px;color:var(--acc)}
-.pp{font-size:13px;color:var(--mute);text-align:right}
-.delta{font-size:13px;font-weight:600}.down{color:var(--good)}.up{color:var(--bad)}.flat{color:var(--mute)}
-.perf{border-top:2px dashed var(--line);margin:0 -1px;position:relative}
-.perf:before,.perf:after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
-.perf:before{left:-11px}.perf:after{right:-11px}
-.leg{padding:12px 16px}
-.leg h3{font:600 13px/1 -apple-system,sans-serif;color:var(--mute);margin:0 0 8px}
-.row{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:5px 0;font-size:14px}
-.t{font-variant-numeric:tabular-nums;color:var(--mute)}.t b{display:block;color:var(--ink);font-size:15px}
-.r small{display:block;color:var(--mute)}
-.gap{margin:2px 0 2px 106px;font-size:12px;color:var(--mute)}.gap.bad{color:var(--warn);font-weight:600}
-.foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 16px 14px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
-.chip{background:var(--chip);border-radius:6px;padding:2px 8px;color:var(--ink)}.chip.w{color:var(--warn)}
-svg.sp{width:120px;height:30px}
-.msg{padding:24px;text-align:center;color:var(--mute)}
-@media(max-width:380px){.row{grid-template-columns:84px 1fr}.gap{margin-left:94px}}
-.bar{display:flex;gap:2px;height:14px;margin:2px 0 6px}.bar i{display:block;min-width:3px;border-radius:3px}.bar .f{background:var(--acc)}.bar .l{background:var(--line)}.bar .s{background:repeating-linear-gradient(45deg,var(--warn) 0 4px,transparent 4px 8px)}
-.tot{font-size:13px;color:var(--mute);margin:0 0 4px}.tot b{color:var(--ink)}.tkt{font-size:12px;font-weight:600;color:var(--mute);margin:10px 0 2px}
-.wait{margin:2px 0 2px 106px;font-size:12px;color:var(--mute)}.wait.bad{color:var(--warn);font-weight:600}.key{font-size:12px;color:var(--mute);margin:-8px 0 14px}
-@media(max-width:380px){.wait{margin-left:94px}}
-details.pass>summary{list-style:none;cursor:pointer}details.pass>summary::-webkit-details-marker{display:none}.hint{font-size:12px;color:var(--acc);margin-top:4px}details[open] .hint{display:none}.mins{font-size:13px;color:var(--mute);margin-top:2px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYD ↔ LKO July 2027 · Flight Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #000000;
+      color: #f4f4f5;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .card {
+      background: #18181b;
+      border: 2px solid #27272a;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .accent-emerald { border-left: 6px solid #10b981; }
+    .accent-amber { border-left: 6px solid #f59e0b; }
+    .accent-violet { border-left: 6px solid #8b5cf6; }
+    .accent-sky { border-left: 6px solid #0ea5e9; }
+    .accent-rose { border-left: 6px solid #f43f5e; }
+    .accent-zinc { border-left: 6px solid #71717a; }
+    .tab-btn {
+      transition: all 0.15s ease;
+    }
+    .tab-active {
+      background: #f4f4f5;
+      color: #09090b;
+    }
+    .tab-inactive {
+      background: #18181b;
+      color: #a1a1aa;
+      border: 1px solid #3f3f46;
+    }
+    .leg-row {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    @media (max-width: 420px) {
+      .leg-row {
+        grid-template-columns: 56px minmax(0, 1fr) auto;
+        gap: 6px;
+      }
+    }
+  </style>
 </head>
-<body>
-<main>
-<h1>Sydney to Lucknow, July 2027</h1>
-<p class="sub" id="sub">Two adults, two children</p>
-<ul class="rules" id="rules"></ul>
-<p class="status" id="status">Loading fares…</p>
-<p class="key">Bars: blue is flying, grey is waiting on one ticket, striped is waiting between separate tickets.</p>
-<div id="list"></div>
-</main>
-<script>
-// Paste your Apps Script web app URL here (Deploy > Manage deployments).
-var DATA_URL = 'https://script.google.com/macros/s/AKfycbyero2394Z9y8rxF7qa2Nr3YT-vW_5FJpp-_O9adC2WZJoqEndxoEkbCE_GB7avJ2Hv/exec';
-var SAMPLE = {meta:{checked:'2026-12-22T07:00:00',searches:19,planned:19,month:19,errors:[],errorCount:0,sample:true,
- windows:{out:'2027-07-02,2027-07-03,2027-07-04,2027-07-05',ret:'2027-07-16,2027-07-17',landBy:'2027-07-18',firstDay:'2027-07-02',minGap:4,pax:4}},
- options:[{id:'split_WSI',label:'Split via DEL from WSI',airport:'WSI',total:5600,perPerson:1400,prevTotal:5700,lowTotal:5600,split:true,minGap:7.8,
-  out:[{from:'WSI',to:'DEL',dep:'2027-07-03 08:00',arr:'2027-07-03 19:00',flights:'SQ 000',airlines:'Sample air',price:3000},{from:'DEL',to:'LKO',dep:'2027-07-04 07:00',arr:'2027-07-04 08:10',flights:'6E 000',airlines:'Sample air',price:600}],
-  ret:[{from:'LKO',to:'DEL',dep:'2027-07-17 12:55',arr:'2027-07-17 14:10',flights:'6E 000',airlines:'Sample air',price:400},{from:'DEL',to:'WSI',dep:'2027-07-17 21:55',arr:'2027-07-18 14:00',flights:'SQ 000',airlines:'Sample air',price:2200}]}],
- history:{split_WSI:[['2026-12-15',5900],['2026-12-18',5700],['2026-12-22',5600]]}};
-var D=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function money(n){return '$'+Number(n).toLocaleString('en-AU')}
-function dt(s){var p=s.split(/[- :T]/),d=new Date(+p[0],p[1]-1,+p[2]);return {day:D[d.getDay()]+' '+(+p[2])+' '+M[p[1]-1],time:p[3]+':'+p[4]}}
-function hm(h){var m=Math.round(h*60);return Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m'}
-function spark(h){if(!h||h.length<2)return '';var v=h.map(function(x){return x[1]}),lo=Math.min.apply(0,v),hi=Math.max.apply(0,v),r=hi-lo||1;
- var pts=v.map(function(y,i){return (i/(v.length-1)*116+2).toFixed(1)+','+(26-(y-lo)/r*22).toFixed(1)}).join(' ');
- return '<svg class="sp" viewBox="0 0 120 30" role="img" aria-label="Price history, low '+money(lo)+', high '+money(hi)+'"><polyline points="'+pts+'" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round"/></svg>'}
-function ms(s){return Date.parse(s.replace(' ','T')+'Z')}
-function dur(m){m=Math.max(0,Math.round(m));return Math.floor(m/60)+'h '+('0'+m%60).slice(-2)+'m'}
-function legs(title,ls,thr){var it=[],fly=0,wait=0,bar='',h='<div class="leg"><h3>'+title+'</h3>';
- ls.forEach(function(l,i){
-  if(i)it.push({k:'sep',d:Math.round((ms(l.dep)-ms(ls[i-1].arr))/6e4),at:l.from});
-  it.push({k:'tkt',l:l,n:i+1,of:ls.length});
-  var S=l.segs&&l.segs.length?l.segs:[{from:l.from,to:l.to,dep:l.dep,arr:l.arr,n:l.flights,al:l.airlines,d:l.mins||0}];
-  S.forEach(function(s,j){if(j)it.push({k:'lay',d:l.lay&&l.lay[j-1]?l.lay[j-1].d:0,at:s.from});it.push({k:'fly',s:s})})});
- it.forEach(function(x){if(x.k==='fly'){fly+=x.s.d;bar+='<i class="f" style="flex:'+x.s.d+'"></i>'}else if(x.k!=='tkt'){wait+=x.d;bar+='<i class="'+(x.k==='sep'?'s':'l')+'" style="flex:'+x.d+'"></i>'}});
- h+='<div class="bar" role="img" aria-label="Flying '+dur(fly)+', waiting '+dur(wait)+'">'+bar+'</div><div class="tot"><b>'+dur(fly+wait)+'</b> in total: flying '+dur(fly)+', waiting '+dur(wait)+'</div>';
- it.forEach(function(x){
-  if(x.k==='tkt')h+='<div class="tkt">'+(x.of>1?'Ticket '+x.n+' of '+x.of+': ':'Ticket: ')+esc(x.l.from)+' to '+esc(x.l.to)+', '+money(x.l.price)+' for the family</div>';
-  else if(x.k==='lay')h+='<div class="wait">'+dur(x.d)+' wait in '+esc(x.at)+', same ticket</div>';
-  else if(x.k==='sep')h+='<div class="wait bad">'+dur(x.d)+' wait in '+esc(x.at)+' between tickets. Collect bags and check in again.</div>';
-  else{var s=x.s,a=dt(s.dep),b=dt(s.arr);h+='<div class="row"><div class="t"><b>'+a.time+'</b>'+a.day+'</div><div class="r"><b>'+esc(s.from)+' to '+esc(s.to)+'</b><small>'+esc(s.al)+' · '+esc(s.n)+' · '+dur(s.d)+'<br>lands '+b.day+' '+b.time+'</small></div></div>'}});
- return h+'</div>'}
-function card(o,best,pax,thr){var d=o.prevTotal==null?'':o.total<o.prevTotal?'<span class="delta down">down '+money(o.prevTotal-o.total)+' since last check</span>':o.total>o.prevTotal?'<span class="delta up">up '+money(o.total-o.prevTotal)+' since last check</span>':'<span class="delta flat">unchanged since last check</span>';
- var chips=(o.split?'<span class="chip w">Separate tickets: a missed connection is not rebooked</span>':'<span class="chip">One booking each way</span>')+(o.total<=o.lowTotal?'<span class="chip">Lowest so far</span>':'<span class="chip">Lowest so far '+money(o.lowTotal)+'</span>');
- var lab=esc(o.label.replace('Single ticket from','One ticket each way from'))+(o.kind==='fast'?' (quickest)':best?'':o.kind==='cheap'?' (cheapest)':'');
- var tm=o.outMins?'<div class="mins">Going '+dur(o.outMins)+', coming home '+dur(o.retMins)+'</div>':'';
- var head='<div class="top"><div><h2>'+(best?'Cheapest now: ':'')+lab+'</h2>'+d+tm+(best?'':'<div class="hint">Tap to see flights</div>')+'</div><div><div class="price">'+money(o.total)+'</div><div class="pp">'+money(o.perPerson)+' each, '+pax+' people</div></div></div>';
- var body='<div class="perf"></div>'+legs('Going',o.out,thr)+'<div class="perf"></div>'+legs('Coming home',o.ret,thr)+'<div class="foot"><div style="display:flex;gap:6px;flex-wrap:wrap">'+chips+'</div>'+spark(o._h)+'</div>';
- return best?'<article class="pass best">'+head+body+'</article>':'<details class="pass"><summary>'+head+'</summary>'+body+'</details>'}
-function render(d){var m=d.meta,L=document.getElementById('list');
- if(!m||!d.options||!d.options.length){document.getElementById('status').textContent=m?'No flights fit your rules.':'No fares yet.';L.innerHTML='<div class="msg">'+(m?'Nothing found within the time limit. Raise max_total_hrs or widen the dates in the Settings tab.':'The first check runs on Tuesday or Friday at 7 am. To run it now, open the sheet and run runCheck.')+'</div>';return}
- var w=m.windows,pax=w.pax,days=Math.floor((Date.now()-Date.parse(m.checked))/864e5);
- document.getElementById('sub').textContent=pax+' people, home in Wentworthville';
- document.getElementById('rules').innerHTML=['Land in Sydney by '+dt(w.landBy+' 00:00').day,'Friday '+dt(w.firstDay+' 00:00').day.split(' ').slice(1).join(' ')+': late flights only','No Air India','At least '+w.minGap+'h between separate tickets'].concat(m.maxHrs?['Each way under '+m.maxHrs+'h in total']:[]).map(function(x){return '<li>'+esc(x)+'</li>'}).join('');
- var c=dt(m.checked.replace('T',' ').slice(0,16));
- document.getElementById('status').innerHTML=(m.sample?'<span class="w">Sample data. Add your web app URL to show real fares.</span> ':'')+'Checked <b>'+c.day+', '+c.time+'</b>. '+m.searches+' of '+m.planned+' searches worked, '+m.month+' used this month.'+(days>5?' <span class="w">This is '+days+' days old. Check the sheet’s Log tab.</span>':'')+(m.errorCount?' <span class="w">'+m.errorCount+' search'+(m.errorCount>1?'es':'')+' failed.</span>':'');
- L.innerHTML=d.options.map(function(o,i){o._h=(d.history||{})[o.id];return card(o,i===0,pax,w.minGap)}).join('')}
-function load(){if(!DATA_URL){render(SAMPLE);return}
- fetch(DATA_URL).then(function(r){return r.json()}).then(render).catch(function(){document.getElementById('status').textContent='Could not load fares. Check your connection and the web app URL.'})}
-load();
-</script>
+<body class="min-h-screen bg-black text-zinc-100 antialiased">
+  <div class="mx-auto max-w-3xl px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- Header -->
+    <header class="mb-4 flex flex-col gap-3">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">SYD ↔ LKO · Jul 2027</h1>
+            <span id="flightCountBadge" class="inline-flex items-center rounded-full bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-200">1 tracked</span>
+          </div>
+          <p class="mt-1 text-xs sm:text-sm text-zinc-400">4 adults · Economy return · AUD · Only your hand-picked flights</p>
+        </div>
+        <button id="syncBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 border-2 border-zinc-700 hover:border-emerald-500 px-3 py-2 text-xs font-bold text-zinc-100 active:scale-95 transition">
+          <span id="syncIcon" aria-hidden="true">↻</span>
+          <span id="syncLabel">Sync Sheet</span>
+        </button>
+      </div>
+
+      <!-- Status strip -->
+      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="statusDot" class="h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="statusText" class="text-zinc-300 truncate">Synced snapshot · 2026-12-22</span>
+        </div>
+        <a href="https://docs.google.com/spreadsheets/d/1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ/edit" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-400 hover:text-emerald-300 whitespace-nowrap">Open Sheet ↗</a>
+      </div>
+
+      <!-- Tabs -->
+      <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Dashboard views">
+        <button id="tabBoard" type="button" role="tab" aria-selected="true" class="tab-btn tab-active rounded-xl py-2.5 text-sm font-bold">
+          Flight Board
+        </button>
+        <button id="tabHistory" type="button" role="tab" aria-selected="false" class="tab-btn tab-inactive rounded-xl py-2.5 text-sm font-bold">
+          Price History
+        </button>
+      </div>
+    </header>
+
+    <!-- View: Flight Board -->
+    <main id="viewBoard" class="space-y-4">
+      <div id="flightCards" class="space-y-4"></div>
+    </main>
+
+    <!-- View: Price History -->
+    <section id="viewHistory" class="hidden space-y-4">
+      <div class="card p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-white">Price Trend (AUD · 4 pax)</h2>
+            <p class="text-xs text-zinc-400">Hover or tap/drag across the chart to inspect exact dates</p>
+          </div>
+          <div id="scrubReadout" class="rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 py-1 text-xs font-semibold text-emerald-400">
+            Latest: A$7,377
+          </div>
+        </div>
+        <div class="relative h-72 w-full">
+          <canvas id="historyChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-4">
+        <h3 class="text-sm font-bold text-white mb-2">History Log</h3>
+        <div id="historyTableWrap" class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead>
+              <tr class="border-b border-zinc-800 text-zinc-400">
+                <th class="py-2 pr-3 font-semibold">Date</th>
+                <th class="py-2 pr-3 font-semibold">Option</th>
+                <th class="py-2 pr-3 font-semibold text-right">Total</th>
+                <th class="py-2 font-semibold text-right">Per Pax</th>
+              </tr>
+            </thead>
+            <tbody id="historyRows" class="divide-y divide-zinc-800/80"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-6 pb-4 text-center text-[11px] text-zinc-500">
+      Auto-syncs live from Google Sheets · Excludes Air India &amp; Air India Express · NSW Term 3 starts Tue 20 Jul 2027
+    </footer>
+  </div>
+
+  <script>
+    const SHEET_ID = '1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ';
+    const FARES_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Latest Fares')}`;
+    const HISTORY_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('History Log')}`;
+
+    const ACCENTS = ['accent-emerald', 'accent-amber', 'accent-violet', 'accent-sky', 'accent-rose', 'accent-zinc'];
+
+    // Grounded initial snapshot matching Latest Fares (updated 2026-12-22)
+    const FALLBACK_FLIGHTS = [
+      {
+        optionName: 'SYD MH + 6E (Fri 2 Jul - Sat 17 Jul)',
+        ticketType: 'Separate Tickets (Re-check bags in DEL)',
+        outboundDate: '2027-07-02',
+        returnDate: '2027-07-17',
+        landSydDate: '2027-07-18',
+        airlineSummary: 'Malaysia Airlines + IndiGo',
+        totalFare: 7377,
+        perPerson: 1844,
+        priceBreakdown: 'MH Intl A$6,763 + IndiGo DEL-LKO A$614',
+        outLegDetails: 'MH140 SYD 10:10 PM (Fri 2 Jul) -> KUL 5:15 AM+1 (9h 05m) | MH172 KUL 9:00 AM -> DEL 12:15 PM (5h 45m) | 6E6440 DEL 4:55 PM -> LKO 6:05 PM (1h 10m)',
+        outLayoverDetails: 'KUL 3h 45m | DEL 4h 40m (self-transfer; alt 6E2151 7:45 PM gives 7h 30m buffer)',
+        outTotalFlight: '16h 00m',
+        outTotalLayover: '8h 25m',
+        outDoorToDoor: '24h 25m',
+        retLegDetails: '6E2190 LKO 7:20 AM (Sat 17 Jul) -> DEL 8:35 AM (1h 15m) | MH173 DEL 1:15 PM -> KUL 9:25 PM (5h 40m) | MH123 KUL 11:45 PM -> SYD 10:00 AM+1 (8h 15m)',
+        retLayoverDetails: 'DEL 4h 40m (self-transfer; alt 6E889 6:15 AM gives 5h 45m buffer) | KUL 2h 20m',
+        retTotalFlight: '15h 10m',
+        retTotalLayover: '7h 00m',
+        retDoorToDoor: '22h 10m',
+        notes: '0 school days missed (Mon 19 Jul rest day). Dep 10:10 PM Fri 2 Jul allows full school day + 3h check-in. No DEL hotel needed outbound. Check IndiGo domestic baggage allowance vs MH intl allowance. MH172 & 6E6440 flagged often delayed 30+ min.',
+        sourceUrl: 'https://www.google.com/travel/flights/search?tfs=CDEQAho0EgoyMDI3LTA3LTAyOgJBSToCSTU6AklYOgJJNToCSVhAFGoHCAESA1NZRHIHCAESA0RFTBoeEgoyMDI3LTA3LTE3agcIARIDREVMcgcIARIDU1lEQAFAAUABQAFIAVIDQVVEenRDalJJTVhZMk1GRmtTRmh1ZFRSQlJVNW9TMmRDUnkwdExTMHRMUzB0TFhOdGFtUXhNVUZCUVVGQlIzTnhWV1EwU25OalNWVkJFZ3ROU0RFME1IeE5TREUzTWhvTENMaWpLUkFDR2dOQlZVUTRNM0RZNnhvPboBBAgCEAI&curr=AUD&gl=AU&hl=en-AU&source=gemini',
+        lastChecked: '2026-12-22'
+      }
+    ];
+
+    const FALLBACK_HISTORY = [
+      { date: '2026-12-22', option: 'SYD MH + 6E (Fri 2 Jul - Sat 17 Jul)', total: 7377, perPax: 1844 }
+    ];
+
+    let state = {
+      flights: [...FALLBACK_FLIGHTS],
+      history: [...FALLBACK_HISTORY],
+      chart: null
+    };
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (ch === '"' && inQuotes && next === '"') {
+          cell += '"';
+          i++;
+        } else if (ch === '"') {
+          inQuotes = !inQuotes;
+        } else if (ch === ',' && !inQuotes) {
+          row.push(cell.trim());
+          cell = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+          if (ch === '\r' && next === '\n') i++;
+          row.push(cell.trim());
+          if (row.some(c => c !== '')) rows.push(row);
+          row = [];
+          cell = '';
+        } else {
+          cell += ch;
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell.trim());
+        if (row.some(c => c !== '')) rows.push(row);
+      }
+      return rows;
+    }
+
+    function parseNum(val) {
+      const n = Number(String(val ?? '').replace(/[^0-9.-]/g, ''));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtAUD(n) {
+      if (!Number.isFinite(n) || n <= 0) return '—';
+      return 'A$' + Math.round(n).toLocaleString('en-AU');
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function splitPipe(str) {
+      if (!str) return [];
+      return str.split('|').map(s => s.trim()).filter(Boolean);
+    }
+
+    function parseLeg(legStr) {
+      // Example: "MH140 SYD 10:10 PM (Fri 2 Jul) -> KUL 5:15 AM+1 (9h 05m)"
+      const durMatch = legStr.match(/\(([^()]*\dh[^()]*)\)\s*$/);
+      const duration = durMatch ? durMatch[1].trim() : '';
+      const main = durMatch ? legStr.slice(0, durMatch.index).trim() : legStr.trim();
+      const flightMatch = main.match(/^([A-Z0-9]{2}\s*\d{1,4})\s+(.*)$/);
+      const flightNo = flightMatch ? flightMatch[1].replace(/\s+/, ' ') : 'LEG';
+      const route = flightMatch ? flightMatch[2] : main;
+      return { flightNo, route, duration };
+    }
+
+    function renderLegTimeline(label, legDetailsStr, layoverDetailsStr, totalFlight, totalLayover, doorToDoor) {
+      const legs = splitPipe(legDetailsStr).map(parseLeg);
+      const layovers = splitPipe(layoverDetailsStr);
+      const badgeCls = label === 'GOING'
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
+
+      let itemsHtml = '';
+      if (!legs.length) {
+        itemsHtml = `<div class="text-xs text-zinc-400 italic py-1">No leg details yet</div>`;
+      } else {
+        legs.forEach((leg, idx) => {
+          itemsHtml += `
+            <div class="leg-row rounded-lg bg-zinc-900/90 border border-zinc-800 px-2.5 py-2">
+              <span class="inline-flex justify-center rounded-md bg-zinc-800 border border-zinc-700 px-1.5 py-0.5 text-[11px] font-bold text-white whitespace-nowrap">${escapeHtml(leg.flightNo)}</span>
+              <span class="text-xs text-zinc-200 leading-snug break-words">${escapeHtml(leg.route)}</span>
+              <span class="inline-flex items-center rounded-md bg-teal-500/15 border border-teal-500/40 px-2 py-0.5 text-[11px] font-bold text-teal-300 whitespace-nowrap">${escapeHtml(leg.duration || '—')}</span>
+            </div>
+          `;
+          if (idx < layovers.length) {
+            const lo = layovers[idx];
+            const isSelf = /self-transfer|re-check/i.test(lo);
+            const loCls = isSelf
+              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+              : 'bg-zinc-900 border-zinc-700 text-zinc-300';
+            itemsHtml += `
+              <div class="ml-3 sm:ml-6 my-1 flex items-center gap-2">
+                <span class="h-3 w-0.5 bg-amber-500/50 rounded"></span>
+                <span class="inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${loCls}">
+                  <span>⏱ Layover:</span>
+                  <span>${escapeHtml(lo)}</span>
+                </span>
+              </div>
+            `;
+          }
+        });
+      }
+
+      return `
+        <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold tracking-wider ${badgeCls}">${label}</span>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="rounded-md bg-teal-500/10 border border-teal-500/30 px-2 py-0.5 font-semibold text-teal-300">Air: ${escapeHtml(totalFlight || '—')}</span>
+              <span class="rounded-md bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 font-semibold text-amber-300">Layover: ${escapeHtml(totalLayover || '—')}</span>
+              <span class="rounded-md bg-zinc-800 border border-zinc-700 px-2 py-0.5 font-bold text-white">Total: ${escapeHtml(doorToDoor || '—')}</span>
+            </div>
+          </div>
+          <div class="space-y-1.5 pt-1">${itemsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderFlights() {
+      const container = document.getElementById('flightCards');
+      const countBadge = document.getElementById('flightCountBadge');
+      const sorted = [...state.flights].sort((a, b) => (a.totalFare || 999999) - (b.totalFare || 999999));
+      countBadge.textContent = `${sorted.length} tracked`;
+
+      if (!sorted.length) {
+        container.innerHTML = `<div class="card p-6 text-center text-sm text-zinc-400">No flights tracked yet. Ask Gemini to add a flight option!</div>`;
+        return;
+      }
+
+      container.innerHTML = sorted.map((f, idx) => {
+        const accent = ACCENTS[idx % ACCENTS.length];
+        const isSingle = /single/i.test(f.ticketType) && !/separate/i.test(f.ticketType);
+        const ticketBadge = isSingle
+          ? `<span class="inline-flex items-center rounded-full bg-emerald-500/20 border border-emerald-500/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">✓ ${escapeHtml(f.ticketType)}</span>`
+          : `<span class="inline-flex items-center rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">⚠ ${escapeHtml(f.ticketType || 'Separate Tickets')}</span>`;
+
+        const linkHtml = f.sourceUrl && f.sourceUrl.startsWith('http')
+          ? `<a href="${escapeHtml(f.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition">View on Google Flights ↗</a>`
+          : '';
+
+        return `
+          <article class="card ${accent} p-4 space-y-3.5">
+            <!-- Top header -->
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-extrabold text-zinc-950">#${idx + 1}</span>
+                  <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">${escapeHtml(f.optionName)}</h2>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+                  <span class="font-semibold text-white">${escapeHtml(f.airlineSummary)}</span>
+                  <span class="text-zinc-600">•</span>
+                  <span>${escapeHtml(fmtDate(f.outboundDate))} → ${escapeHtml(fmtDate(f.returnDate))}</span>
+                  <span class="text-zinc-600">•</span>
+                  <span class="text-zinc-400">Lands SYD ${escapeHtml(fmtDate(f.landSydDate))}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                  ${ticketBadge}
+                  <span class="text-[11px] text-zinc-400">Checked ${escapeHtml(f.lastChecked || '—')}</span>
+                </div>
+              </div>
+
+              <!-- Price -->
+              <div class="shrink-0 text-left sm:text-right">
+                <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">${escapeHtml(fmtAUD(f.totalFare))}</div>
+                <div class="text-xs font-bold text-emerald-400">${escapeHtml(fmtAUD(f.perPerson || (f.totalFare / 4)))} / pp return</div>
+              </div>
+            </div>
+
+            ${f.priceBreakdown ? `
+              <div class="rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300">
+                <span class="font-semibold text-zinc-400">Breakdown:</span> ${escapeHtml(f.priceBreakdown)}
+              </div>
+            ` : ''}
+
+            <!-- Going & Return full timelines -->
+            <div class="space-y-2.5">
+              ${renderLegTimeline('GOING', f.outLegDetails, f.outLayoverDetails, f.outTotalFlight, f.outTotalLayover, f.outDoorToDoor)}
+              ${renderLegTimeline('RETURN', f.retLegDetails, f.retLayoverDetails, f.retTotalFlight, f.retTotalLayover, f.retDoorToDoor)}
+            </div>
+
+            <!-- Notes & Source -->
+            ${f.notes ? `
+              <div class="rounded-lg bg-zinc-900/70 border border-zinc-800 px-3 py-2 text-xs text-zinc-300 leading-relaxed">
+                <span class="font-semibold text-zinc-400">Notes:</span> ${escapeHtml(f.notes)}
+              </div>
+            ` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <span class="text-[11px] text-zinc-500">4 adults · Economy · Excl. AI / IX</span>
+              ${linkHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyRows');
+      const readout = document.getElementById('scrubReadout');
+      const rows = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-zinc-500">No history entries yet.</td></tr>`;
+        readout.textContent = 'No data';
+        return;
+      }
+
+      tbody.innerHTML = [...rows].reverse().map(r => `
+        <tr>
+          <td class="py-2 pr-3 text-zinc-300 whitespace-nowrap">${escapeHtml(r.date)}</td>
+          <td class="py-2 pr-3 text-zinc-200">${escapeHtml(r.option)}</td>
+          <td class="py-2 pr-3 text-right font-bold text-white whitespace-nowrap">${escapeHtml(fmtAUD(r.total))}</td>
+          <td class="py-2 text-right font-semibold text-emerald-400 whitespace-nowrap">${escapeHtml(fmtAUD(r.perPax || (r.total / 4)))}</td>
+        </tr>
+      `).join('');
+
+      const latest = rows[rows.length - 1];
+      readout.textContent = `${latest.date}: ${fmtAUD(latest.total)}`;
+
+      const ctx = document.getElementById('historyChart').getContext('2d');
+      if (state.chart) state.chart.destroy();
+
+      // Group by option name
+      const dates = [...new Set(rows.map(r => r.date))].sort();
+      const options = [...new Set(rows.map(r => r.option))];
+      const palette = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e'];
+
+      const datasets = options.map((opt, i) => ({
+        label: opt,
+        data: dates.map(d => {
+          const match = rows.find(r => r.date === d && r.option === opt);
+          return match ? match.total : null;
+        }),
+        borderColor: palette[i % palette.length],
+        backgroundColor: palette[i % palette.length],
+        borderWidth: 2.5,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        spanGaps: true,
+        tension: 0.25
+      }));
+
+      const crosshairPlugin = {
+        id: 'crosshair',
+        afterDraw(chart) {
+          if (chart.tooltip && chart.tooltip._active && chart.tooltip._active.length) {
+            const x = chart.tooltip._active[0].element.x;
+            const yAxis = chart.scales.y;
+            const c = chart.ctx;
+            c.save();
+            c.beginPath();
+            c.moveTo(x, yAxis.top);
+            c.lineTo(x, yAxis.bottom);
+            c.lineWidth = 1;
+            c.strokeStyle = 'rgba(244, 244, 245, 0.35)';
+            c.setLineDash([4, 4]);
+            c.stroke();
+            c.restore();
+          }
+        }
+      };
+
+      state.chart = new Chart(ctx, {
+        type: 'line',
+        data: { labels: dates, datasets },
+        plugins: [crosshairPlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          onHover: (_e, elements) => {
+            if (elements && elements.length) {
+              const idx = elements[0].index;
+              const dsIdx = elements[0].datasetIndex;
+              const val = datasets[dsIdx].data[idx];
+              if (val != null) {
+                readout.textContent = `${dates[idx]}: ${fmtAUD(val)}`;
+              }
+            }
+          },
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: '#d4d4d8', boxWidth: 10, font: { size: 11 } }
+            },
+            tooltip: {
+              backgroundColor: '#18181b',
+              borderColor: '#3f3f46',
+              borderWidth: 1,
+              titleColor: '#ffffff',
+              bodyColor: '#d4d4d8',
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtAUD(ctx.parsed.y)}`
+              }
+            }
+          },
+          scales: {
+            x: {
+              ticks: { color: '#a1a1aa', font: { size: 11 } },
+              grid: { color: 'rgba(63,63,70,0.35)' }
+            },
+            y: {
+              ticks: {
+                color: '#a1a1aa',
+                font: { size: 11 },
+                callback: (v) => 'A$' + Number(v).toLocaleString('en-AU')
+              },
+              grid: { color: 'rgba(63,63,70,0.35)' }
+            }
+          }
+        }
+      });
+    }
+
+    function mapSheetRows(rows) {
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.toLowerCase().trim());
+      const col = (name) => headers.findIndex(h => h.includes(name.toLowerCase()));
+      const idx = {
+        optionName: col('option name'),
+        ticketType: col('ticket type'),
+        outboundDate: col('outbound date'),
+        returnDate: col('return date'),
+        landSydDate: col('land syd date'),
+        airlineSummary: col('airline summary'),
+        totalFare: col('total fare'),
+        perPerson: col('per person'),
+        priceBreakdown: col('price breakdown'),
+        outLegDetails: col('out: leg details'),
+        outLayoverDetails: col('out: layover details'),
+        outTotalFlight: col('out: total flight time'),
+        outTotalLayover: col('out: total layover time'),
+        outDoorToDoor: col('out: total door-to-door'),
+        retLegDetails: col('ret: leg details'),
+        retLayoverDetails: col('ret: layover details'),
+        retTotalFlight: col('ret: total flight time'),
+        retTotalLayover: col('ret: total layover time'),
+        retDoorToDoor: col('ret: total door-to-door'),
+        notes: col('notes'),
+        sourceUrl: col('source url'),
+        lastChecked: col('last checked')
+      };
+      const get = (r, k) => (idx[k] >= 0 ? (r[idx[k]] || '') : '');
+      return rows.slice(1)
+        .filter(r => get(r, 'optionName'))
+        .map(r => {
+          const totalFare = parseNum(get(r, 'totalFare'));
+          const perPerson = parseNum(get(r, 'perPerson')) || (totalFare ? Math.round(totalFare / 4) : 0);
+          return {
+            optionName: get(r, 'optionName'),
+            ticketType: get(r, 'ticketType'),
+            outboundDate: get(r, 'outboundDate'),
+            returnDate: get(r, 'returnDate'),
+            landSydDate: get(r, 'landSydDate'),
+            airlineSummary: get(r, 'airlineSummary'),
+            totalFare,
+            perPerson,
+            priceBreakdown: get(r, 'priceBreakdown'),
+            outLegDetails: get(r, 'outLegDetails'),
+            outLayoverDetails: get(r, 'outLayoverDetails'),
+            outTotalFlight: get(r, 'outTotalFlight'),
+            outTotalLayover: get(r, 'outTotalLayover'),
+            outDoorToDoor: get(r, 'outDoorToDoor'),
+            retLegDetails: get(r, 'retLegDetails'),
+            retLayoverDetails: get(r, 'retLayoverDetails'),
+            retTotalFlight: get(r, 'retTotalFlight'),
+            retTotalLayover: get(r, 'retTotalLayover'),
+            retDoorToDoor: get(r, 'retDoorToDoor'),
+            notes: get(r, 'notes'),
+            sourceUrl: get(r, 'sourceUrl'),
+            lastChecked: get(r, 'lastChecked')
+          };
+        });
+    }
+
+    function mapHistoryRows(rows) {
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.toLowerCase().trim());
+      const dateIdx = headers.findIndex(h => h.includes('date'));
+      const optIdx = headers.findIndex(h => h.includes('option') || h.includes('route'));
+      const totalIdx = headers.findIndex(h => h.includes('total'));
+      const ppIdx = headers.findIndex(h => h.includes('per person') || h.includes('per pax'));
+      return rows.slice(1)
+        .filter(r => r[dateIdx] && parseNum(r[totalIdx]) > 0)
+        .map(r => {
+          const total = parseNum(r[totalIdx]);
+          return {
+            date: r[dateIdx] || '',
+            option: optIdx >= 0 ? (r[optIdx] || 'Tracked Flight') : 'Tracked Flight',
+            total,
+            perPax: ppIdx >= 0 && parseNum(r[ppIdx]) > 0 ? parseNum(r[ppIdx]) : Math.round(total / 4)
+          };
+        });
+    }
+
+    async function syncSheet() {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      const lbl = document.getElementById('syncLabel');
+      const icon = document.getElementById('syncIcon');
+
+      lbl.textContent = 'Syncing…';
+      icon.classList.add('animate-spin');
+      dot.className = 'h-2 w-2 rounded-full bg-amber-400 shrink-0';
+
+      try {
+        const [faresRes, histRes] = await Promise.all([
+          fetch(FARES_CSV_URL + '&t=' + Date.now()),
+          fetch(HISTORY_CSV_URL + '&t=' + Date.now())
+        ]);
+        if (!faresRes.ok) throw new Error('Sheet fetch failed');
+        const faresCsv = await faresRes.text();
+        const parsedFlights = mapSheetRows(parseCSV(faresCsv));
+        if (parsedFlights.length) state.flights = parsedFlights;
+
+        if (histRes.ok) {
+          const histCsv = await histRes.text();
+          const parsedHist = mapHistoryRows(parseCSV(histCsv));
+          if (parsedHist.length) state.history = parsedHist;
+        }
+
+        renderFlights();
+        if (!document.getElementById('viewHistory').classList.contains('hidden')) {
+          renderHistory();
+        }
+        dot.className = 'h-2 w-2 rounded-full bg-emerald-400 shrink-0';
+        const stamp = new Date().toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
+        txt.textContent = `Live synced from Sheet · ${stamp}`;
+      } catch (err) {
+        dot.className = 'h-2 w-2 rounded-full bg-zinc-400 shrink-0';
+        txt.textContent = 'Using embedded snapshot (2026-12-22)';
+      } finally {
+        lbl.textContent = 'Sync Sheet';
+        icon.classList.remove('animate-spin');
+      }
+    }
+
+    function switchTab(tab) {
+      const isBoard = tab === 'board';
+      document.getElementById('viewBoard').classList.toggle('hidden', !isBoard);
+      document.getElementById('viewHistory').classList.toggle('hidden', isBoard);
+
+      const bBtn = document.getElementById('tabBoard');
+      const hBtn = document.getElementById('tabHistory');
+      bBtn.className = `tab-btn rounded-xl py-2.5 text-sm font-bold ${isBoard ? 'tab-active' : 'tab-inactive'}`;
+      hBtn.className = `tab-btn rounded-xl py-2.5 text-sm font-bold ${!isBoard ? 'tab-active' : 'tab-inactive'}`;
+      bBtn.setAttribute('aria-selected', String(isBoard));
+      hBtn.setAttribute('aria-selected', String(!isBoard));
+
+      if (!isBoard) renderHistory();
+    }
+
+    document.getElementById('tabBoard').addEventListener('click', () => switchTab('board'));
+    document.getElementById('tabHistory').addEventListener('click', () => switchTab('history'));
+    document.getElementById('syncBtn').addEventListener('click', syncSheet);
+
+    renderFlights();
+    syncSheet();
+  </script>
 </body>
 </html>
