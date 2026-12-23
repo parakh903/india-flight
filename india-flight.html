@@ -776,12 +776,13 @@
 
       const dates = [...new Set(rows.map(r => r.date))].sort();
       const colorByOption = new Map(allFlights.map((f, i) => [f.option, HISTORY_PALETTE[i % HISTORY_PALETTE.length]]));
-      const options = visibleFlights.map(f => f.option);
+      const options = allFlights.map(f => f.option);
 
       const datasets = options.map((opt) => {
         const col = colorByOption.get(opt) || '#10b981';
         return {
           label: opt,
+          hidden: !visibleSet.has(opt),
           data: dates.map(d => {
             const match = rows.find(r => r.date === d && r.option === opt);
             return match ? match.total : null;
