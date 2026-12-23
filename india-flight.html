@@ -688,15 +688,16 @@
             `;
           }).join('');
 
+          // Clear any stale click/dblclick handlers by replacing via assignment after cloning or direct delegation
           chipsWrap.onclick = (e) => {
+            const actionEl = e.target.closest('[data-action]');
             const row = e.target.closest('.history-flight-row');
-            if (!row) return;
+            if (!row || !actionEl) return;
             const optIndex = Number(row.dataset.historyIndex);
             const targetFlight = allFlights[optIndex];
             if (!targetFlight) return;
             const optName = targetFlight.option;
-            const actionEl = e.target.closest('[data-action]');
-            const action = actionEl ? actionEl.dataset.action : 'toggle';
+            const action = actionEl.dataset.action;
 
             if (action === 'isolate') {
               if (state.isolatedHistoryOption === optName) {
@@ -710,20 +711,22 @@
               return;
             }
 
-            if (state.isolatedHistoryOption) {
-              if (state.isolatedHistoryOption === optName) {
-                state.isolatedHistoryOption = null;
-                state.hiddenHistoryOptions = [];
-              } else {
+            if (action === 'toggle') {
+              if (state.isolatedHistoryOption) {
+                if (state.isolatedHistoryOption === optName) {
+                  state.isolatedHistoryOption = null;
+                  state.hiddenHistoryOptions = [];
+                } else {
+                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+                  state.isolatedHistoryOption = null;
+                }
+              } else if (hiddenSet.has(optName)) {
                 state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-                state.isolatedHistoryOption = null;
+              } else {
+                state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
               }
-            } else if (hiddenSet.has(optName)) {
-              state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-            } else {
-              state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+              renderHistory();
             }
-            renderHistory();
           };
 
           chipsWrap.ondblclick = (e) => {
