@@ -603,7 +603,7 @@
             return `
               <button
                 type="button"
-                data-history-option="${escapeHtml(f.option)}"
+                data-history-index="${idx}" data-history-option="${escapeHtml(f.option)}"
                 title="Click to remove this flight · Double-click to remove all other flights"
                 class="history-flight-btn w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
                   isHidden
@@ -624,30 +624,36 @@
             `;
           }).join('');
 
+          // Use index-based lookup so special chars/entities never break matching
           chipsWrap.querySelectorAll('.history-flight-btn').forEach(btn => {
-            let clickTimer = null;
-            const optName = btn.dataset.historyOption;
-            btn.addEventListener('click', () => {
-              if (clickTimer) clearTimeout(clickTimer);
-              clickTimer = setTimeout(() => {
-                // Single click: remove/toggle this flight
-                if (hiddenSet.has(optName)) {
-                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+            const optIndex = Number(btn.dataset.historyIndex);
+            const targetFlight = allFlights[optIndex];
+            if (!targetFlight) return;
+            const optName = targetFlight.option;
+
+            btn.addEventListener('click', (e) => {
+              // Handle double-click directly via e.detail >= 2 for reliable isolation
+              if (e.detail >= 2) {
+                const currentlyOnlyThis =
+                  !hiddenSet.has(optName) &&
+                  allFlights.every(x => x.option === optName || hiddenSet.has(x.option));
+                if (currentlyOnlyThis) {
+                  state.hiddenHistoryOptions = [];
                 } else {
-                  state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+                  state.hiddenHistoryOptions = allFlights
+                    .map(x => x.option)
+                    .filter(x => x !== optName);
                 }
                 renderHistory();
-              }, 220);
-            });
-            btn.addEventListener('dblclick', (e) => {
-              e.preventDefault();
-              if (clickTimer) {
-                clearTimeout(clickTimer);
-                clickTimer = null;
+                return;
               }
-              // Double click: remove all other flights, keeping only this one
-              const others = allFlights.map(x => x.option).filter(x => x !== optName);
-              state.hiddenHistoryOptions = others;
+
+              // Single click: remove/toggle this flight (or restore if already isolated)
+              if (hiddenSet.has(optName)) {
+                state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+              } else {
+                state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+              }
               renderHistory();
             });
           });
