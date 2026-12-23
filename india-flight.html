@@ -150,6 +150,19 @@
         </div>
       </div>
 
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-bold text-white">Tracked Flights in Price History</h3>
+            <p class="text-[11px] text-zinc-400">Sorted cheapest fare on top · oldest on bottom · Click to hide/remove · Double-click to remove all others</p>
+          </div>
+          <button id="restoreAllHistoryBtn" type="button" class="hidden rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-2.5 py-1 text-[11px] font-bold text-emerald-400 transition">
+            Restore All Flights
+          </button>
+        </div>
+        <div id="historyFlightChips" class="space-y-2"></div>
+      </div>
+
       <div class="card p-4">
         <h3 class="text-sm font-bold text-white mb-2">History Log</h3>
         <div id="historyTableWrap" class="overflow-x-auto">
@@ -217,7 +230,8 @@
       history: [...FALLBACK_HISTORY],
       chart: null,
       sortBy: 'fare',     // 'fare' | 'totalTime' | 'layover' | 'stayDays'
-      sortDir: 'asc'      // 'asc' | 'desc'
+      sortDir: 'asc',     // 'asc' | 'desc'
+      hiddenHistoryOptions: []
     };
 
     function escapeHtml(str) {
@@ -529,14 +543,124 @@
       }).join('');
     }
 
+    function getSortedHistoryFlights(rows) {
+      const map = new Map();
+      rows.forEach(r => {
+        const opt = r.option || 'Tracked Flight';
+        const existing = map.get(opt);
+        const total = Number(r.total) || 0;
+        if (!existing) {
+          map.set(opt, {
+            option: opt,
+            minFare: total > 0 ? total : Infinity,
+            latestFare: total,
+            oldestDate: r.date || '9999-99-99',
+            latestDate: r.date || '',
+            count: 1
+          });
+        } else {
+          if (total > 0 && total < existing.minFare) existing.minFare = total;
+          existing.latestFare = total;
+          if (r.date && r.date < existing.oldestDate) existing.oldestDate = r.date;
+          if (r.date && r.date > existing.latestDate) existing.latestDate = r.date;
+          existing.count += 1;
+        }
+      });
+
+      // Cheapest fare on top; if tied, oldest on bottom (so newer/higher-priority stays up, older goes down)
+      return [...map.values()].sort((a, b) => {
+        if (a.minFare !== b.minFare) return a.minFare - b.minFare;
+        return b.oldestDate.localeCompare(a.oldestDate);
+      });
+    }
+
     function renderHistory() {
       const tbody = document.getElementById('historyRows');
       const readout = document.getElementById('scrubReadout');
-      const rows = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+      const chipsWrap = document.getElementById('historyFlightChips');
+      const restoreBtn = document.getElementById('restoreAllHistoryBtn');
+
+      const allSortedRows = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
+      const allFlights = getSortedHistoryFlights(allSortedRows);
+      const hiddenSet = new Set(state.hiddenHistoryOptions || []);
+      const visibleFlights = allFlights.filter(f => !hiddenSet.has(f.option));
+      const visibleSet = new Set(visibleFlights.map(f => f.option));
+      const rows = allSortedRows.filter(r => visibleSet.has(r.option || 'Tracked Flight'));
+
+      if (restoreBtn) {
+        restoreBtn.classList.toggle('hidden', hiddenSet.size === 0);
+        restoreBtn.textContent = `Restore All Flights (${hiddenSet.size} hidden)`;
+      }
+
+      if (chipsWrap) {
+        if (!allFlights.length) {
+          chipsWrap.innerHTML = `<div class="text-xs text-zinc-500">No flights in history.</div>`;
+        } else {
+          chipsWrap.innerHTML = allFlights.map((f, idx) => {
+            const isHidden = hiddenSet.has(f.option);
+            const fareTxt = Number.isFinite(f.minFare) ? fmtAUD(f.minFare) : '—';
+            const oldestTxt = f.oldestDate === '9999-99-99' ? '—' : f.oldestDate;
+            return `
+              <button
+                type="button"
+                data-history-option="${escapeHtml(f.option)}"
+                title="Click to remove this flight · Double-click to remove all other flights"
+                class="history-flight-btn w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                  isHidden
+                    ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60 line-through'
+                    : 'bg-zinc-900 border-zinc-700 hover:border-emerald-500 text-zinc-100'
+                }"
+              >
+                <div class="min-w-0 flex items-center gap-2">
+                  <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-zinc-800 px-1 text-[10px] font-extrabold text-zinc-300">#${idx + 1}</span>
+                  <span class="font-semibold truncate">${escapeHtml(f.option)}</span>
+                </div>
+                <div class="shrink-0 flex items-center gap-2">
+                  <span class="text-[10px] text-zinc-400 hidden sm:inline">oldest ${escapeHtml(oldestTxt)}</span>
+                  <span class="font-bold text-emerald-400">${escapeHtml(fareTxt)}</span>
+                  <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">${isHidden ? 'Hidden' : 'Remove'}</span>
+                </div>
+              </button>
+            `;
+          }).join('');
+
+          chipsWrap.querySelectorAll('.history-flight-btn').forEach(btn => {
+            let clickTimer = null;
+            const optName = btn.dataset.historyOption;
+            btn.addEventListener('click', () => {
+              if (clickTimer) clearTimeout(clickTimer);
+              clickTimer = setTimeout(() => {
+                // Single click: remove/toggle this flight
+                if (hiddenSet.has(optName)) {
+                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+                } else {
+                  state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+                }
+                renderHistory();
+              }, 220);
+            });
+            btn.addEventListener('dblclick', (e) => {
+              e.preventDefault();
+              if (clickTimer) {
+                clearTimeout(clickTimer);
+                clickTimer = null;
+              }
+              // Double click: remove all other flights, keeping only this one
+              const others = allFlights.map(x => x.option).filter(x => x !== optName);
+              state.hiddenHistoryOptions = others;
+              renderHistory();
+            });
+          });
+        }
+      }
 
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-zinc-500">No history entries yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-zinc-500">No history entries shown. Click "Restore All Flights" to bring them back.</td></tr>`;
         readout.textContent = 'No data';
+        if (state.chart) {
+          state.chart.destroy();
+          state.chart = null;
+        }
         return;
       }
 
@@ -556,7 +680,7 @@
       if (state.chart) state.chart.destroy();
 
       const dates = [...new Set(rows.map(r => r.date))].sort();
-      const options = [...new Set(rows.map(r => r.option))];
+      const options = visibleFlights.map(f => f.option);
       const palette = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e'];
 
       const datasets = options.map((opt, i) => ({
@@ -796,6 +920,11 @@
         }
         renderFlights();
       });
+    });
+
+    document.getElementById('restoreAllHistoryBtn').addEventListener('click', () => {
+      state.hiddenHistoryOptions = [];
+      renderHistory();
     });
 
     document.getElementById('tabBoard').addEventListener('click', () => switchTab('board'));
