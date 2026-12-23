@@ -193,6 +193,7 @@
     const HISTORY_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('History Log')}`;
 
     const ACCENTS = ['accent-emerald', 'accent-amber', 'accent-violet', 'accent-sky', 'accent-rose', 'accent-zinc'];
+    const HISTORY_PALETTE = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e', '#14b8a6'];
 
     // Grounded initial snapshot matching Latest Fares (updated 2026-12-22)
     const FALLBACK_FLIGHTS = [
@@ -644,6 +645,7 @@
           chipsWrap.innerHTML = `<div class="text-xs text-zinc-500">No flights in history.</div>`;
         } else {
           chipsWrap.innerHTML = allFlights.map((f, idx) => {
+            const color = HISTORY_PALETTE[idx % HISTORY_PALETTE.length];
             const isThisIsolated = isIsolated && state.isolatedHistoryOption === f.option;
             const isHidden = !visibleSet.has(f.option);
             const fareTxt = Number.isFinite(f.minFare) ? fmtAUD(f.minFare) : '—';
@@ -660,6 +662,7 @@
                 }"
               >
                 <div class="min-w-0 flex items-center gap-2 flex-1 cursor-pointer" data-action="toggle">
+                  <span class="h-3 w-3 rounded-full shrink-0 border border-white/20" style="background:${color}"></span>
                   <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-zinc-800 px-1 text-[10px] font-extrabold text-zinc-300">#${idx + 1}</span>
                   <span class="font-semibold truncate ${isHidden ? 'line-through' : ''}">${escapeHtml(f.option)}</span>
                 </div>
@@ -769,23 +772,26 @@
       if (state.chart) state.chart.destroy();
 
       const dates = [...new Set(rows.map(r => r.date))].sort();
+      const colorByOption = new Map(allFlights.map((f, i) => [f.option, HISTORY_PALETTE[i % HISTORY_PALETTE.length]]));
       const options = visibleFlights.map(f => f.option);
-      const palette = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e'];
 
-      const datasets = options.map((opt, i) => ({
-        label: opt,
-        data: dates.map(d => {
-          const match = rows.find(r => r.date === d && r.option === opt);
-          return match ? match.total : null;
-        }),
-        borderColor: palette[i % palette.length],
-        backgroundColor: palette[i % palette.length],
-        borderWidth: 2.5,
-        pointRadius: 5,
-        pointHoverRadius: 7,
-        spanGaps: true,
-        tension: 0.25
-      }));
+      const datasets = options.map((opt) => {
+        const col = colorByOption.get(opt) || '#10b981';
+        return {
+          label: opt,
+          data: dates.map(d => {
+            const match = rows.find(r => r.date === d && r.option === opt);
+            return match ? match.total : null;
+          }),
+          borderColor: col,
+          backgroundColor: col,
+          borderWidth: 2.5,
+          pointRadius: 5,
+          pointHoverRadius: 7,
+          spanGaps: true,
+          tension: 0.25
+        };
+      });
 
       const crosshairPlugin = {
         id: 'crosshair',
@@ -828,7 +834,25 @@
           plugins: {
             legend: {
               position: 'bottom',
-              labels: { color: '#d4d4d8', boxWidth: 10, font: { size: 11 } }
+              labels: { color: '#d4d4d8', boxWidth: 10, usePointStyle: true, font: { size: 11 } },
+              onClick: (_e, legendItem) => {
+                const optName = legendItem.text;
+                if (!optName) return;
+                if (state.isolatedHistoryOption) {
+                  if (state.isolatedHistoryOption === optName) {
+                    state.isolatedHistoryOption = null;
+                    state.hiddenHistoryOptions = [];
+                  } else {
+                    state.isolatedHistoryOption = optName;
+                    state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
+                  }
+                } else if (hiddenSet.has(optName)) {
+                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+                } else {
+                  state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+                }
+                renderHistory();
+              }
             },
             tooltip: {
               backgroundColor: '#18181b',
