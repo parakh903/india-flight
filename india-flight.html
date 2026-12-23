@@ -154,12 +154,13 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-white">Tracked Flights in Price History</h3>
-            <p class="text-[11px] text-zinc-400">Sorted cheapest fare on top · oldest on bottom · Click to hide/remove · Double-click to remove all others</p>
+            <p class="text-[11px] text-zinc-400">Cheapest on top · oldest on bottom · Click <span class="text-zinc-200 font-semibold">Remove</span> to hide · Click <span class="text-emerald-300 font-semibold">Only</span> (or double-click row) to hide all others</p>
           </div>
           <button id="restoreAllHistoryBtn" type="button" class="hidden rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-2.5 py-1 text-[11px] font-bold text-emerald-400 transition">
             Restore All Flights
           </button>
         </div>
+        <div id="historyFilterBanner" class="hidden rounded-lg bg-emerald-950/50 border border-emerald-700/60 px-3 py-1.5 text-[11px] text-emerald-200 flex items-center justify-between gap-2"></div>
         <div id="historyFlightChips" class="space-y-2"></div>
       </div>
 
@@ -612,6 +613,32 @@
           : `Restore All Flights (${hiddenCount} hidden)`;
       }
 
+      const bannerEl = document.getElementById('historyFilterBanner');
+      if (bannerEl) {
+        if (isIsolated) {
+          bannerEl.classList.remove('hidden');
+          bannerEl.innerHTML = `<span>Isolated: <strong>${escapeHtml(state.isolatedHistoryOption)}</strong> (showing 1 of ${allFlights.length} on chart)</span><button type="button" id="bannerRestoreBtn" class="underline font-bold text-emerald-300">Show all</button>`;
+          const bRest = document.getElementById('bannerRestoreBtn');
+          if (bRest) bRest.onclick = () => {
+            state.isolatedHistoryOption = null;
+            state.hiddenHistoryOptions = [];
+            renderHistory();
+          };
+        } else if (hiddenCount > 0) {
+          bannerEl.classList.remove('hidden');
+          bannerEl.innerHTML = `<span>Hidden ${hiddenCount} of ${allFlights.length} flights from chart</span><button type="button" id="bannerRestoreBtn" class="underline font-bold text-emerald-300">Show all</button>`;
+          const bRest = document.getElementById('bannerRestoreBtn');
+          if (bRest) bRest.onclick = () => {
+            state.isolatedHistoryOption = null;
+            state.hiddenHistoryOptions = [];
+            renderHistory();
+          };
+        } else {
+          bannerEl.classList.add('hidden');
+          bannerEl.innerHTML = '';
+        }
+      }
+
       if (chipsWrap) {
         if (!allFlights.length) {
           chipsWrap.innerHTML = `<div class="text-xs text-zinc-500">No flights in history.</div>`;
@@ -621,82 +648,98 @@
             const isHidden = !visibleSet.has(f.option);
             const fareTxt = Number.isFinite(f.minFare) ? fmtAUD(f.minFare) : '—';
             const oldestTxt = f.oldestDate === '9999-99-99' ? '—' : f.oldestDate;
-            const badgeText = isThisIsolated ? 'Only Shown' : (isHidden ? 'Hidden' : 'Remove');
             return `
-              <button
-                type="button"
+              <div
                 data-history-index="${idx}"
-                title="Click to remove this flight · Double-click to keep only this flight"
-                class="history-flight-btn w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
+                class="history-flight-row w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition select-none ${
                   isThisIsolated
                     ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200'
                     : (isHidden
-                      ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60 line-through'
-                      : 'bg-zinc-900 border-zinc-700 hover:border-emerald-500 text-zinc-100')
+                      ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60'
+                      : 'bg-zinc-900 border-zinc-700 text-zinc-100')
                 }"
               >
-                <div class="min-w-0 flex items-center gap-2">
+                <div class="min-w-0 flex items-center gap-2 flex-1 cursor-pointer" data-action="toggle">
                   <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-zinc-800 px-1 text-[10px] font-extrabold text-zinc-300">#${idx + 1}</span>
-                  <span class="font-semibold truncate">${escapeHtml(f.option)}</span>
+                  <span class="font-semibold truncate ${isHidden ? 'line-through' : ''}">${escapeHtml(f.option)}</span>
                 </div>
-                <div class="shrink-0 flex items-center gap-2">
+                <div class="shrink-0 flex items-center gap-1.5">
                   <span class="text-[10px] text-zinc-400 hidden sm:inline">oldest ${escapeHtml(oldestTxt)}</span>
-                  <span class="font-bold text-emerald-400">${escapeHtml(fareTxt)}</span>
-                  <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">${badgeText}</span>
+                  <span class="font-bold text-emerald-400 mr-1">${escapeHtml(fareTxt)}</span>
+                  <button
+                    type="button"
+                    data-action="isolate"
+                    class="rounded-md border px-2 py-0.5 text-[10px] font-bold transition ${
+                      isThisIsolated
+                        ? 'bg-emerald-500 text-zinc-950 border-emerald-400'
+                        : 'bg-zinc-800 hover:bg-emerald-900/60 border-zinc-600 text-emerald-300'
+                    }"
+                  >${isThisIsolated ? 'All' : 'Only'}</button>
+                  <button
+                    type="button"
+                    data-action="toggle"
+                    class="rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2 py-0.5 text-[10px] font-semibold text-zinc-200"
+                  >${isHidden ? 'Show' : 'Remove'}</button>
                 </div>
-              </button>
+              </div>
             `;
           }).join('');
 
-          chipsWrap.querySelectorAll('.history-flight-btn').forEach(btn => {
-            const optIndex = Number(btn.dataset.historyIndex);
+          chipsWrap.onclick = (e) => {
+            const row = e.target.closest('.history-flight-row');
+            if (!row) return;
+            const optIndex = Number(row.dataset.historyIndex);
+            const targetFlight = allFlights[optIndex];
+            if (!targetFlight) return;
+            const optName = targetFlight.option;
+            const actionEl = e.target.closest('[data-action]');
+            const action = actionEl ? actionEl.dataset.action : 'toggle';
+
+            if (action === 'isolate') {
+              if (state.isolatedHistoryOption === optName) {
+                state.isolatedHistoryOption = null;
+                state.hiddenHistoryOptions = [];
+              } else {
+                state.isolatedHistoryOption = optName;
+                state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
+              }
+              renderHistory();
+              return;
+            }
+
+            if (state.isolatedHistoryOption) {
+              if (state.isolatedHistoryOption === optName) {
+                state.isolatedHistoryOption = null;
+                state.hiddenHistoryOptions = [];
+              } else {
+                state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+                state.isolatedHistoryOption = null;
+              }
+            } else if (hiddenSet.has(optName)) {
+              state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+            } else {
+              state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
+            }
+            renderHistory();
+          };
+
+          chipsWrap.ondblclick = (e) => {
+            const row = e.target.closest('.history-flight-row');
+            if (!row) return;
+            const optIndex = Number(row.dataset.historyIndex);
             const targetFlight = allFlights[optIndex];
             if (!targetFlight) return;
             const optName = targetFlight.option;
 
-            btn.addEventListener('click', (e) => {
-              const now = Date.now();
-              const isDouble =
-                e.detail >= 2 ||
-                (state.lastChipTap.option === optName && now - state.lastChipTap.time < 420);
-
-              state.lastChipTap = { option: optName, time: now };
-
-              if (isDouble) {
-                state.lastChipTap = { option: null, time: 0 };
-                if (state.isolatedHistoryOption === optName) {
-                  // Double-click again on the isolated flight restores all
-                  state.isolatedHistoryOption = null;
-                  state.hiddenHistoryOptions = [];
-                } else {
-                  // Isolate this flight and hide all others
-                  state.isolatedHistoryOption = optName;
-                  state.hiddenHistoryOptions = allFlights
-                    .map(x => x.option)
-                    .filter(x => x !== optName);
-                }
-                renderHistory();
-                return;
-              }
-
-              // Single click
-              if (state.isolatedHistoryOption) {
-                if (state.isolatedHistoryOption === optName) {
-                  state.isolatedHistoryOption = null;
-                  state.hiddenHistoryOptions = [];
-                } else {
-                  // Add this flight alongside the isolated one
-                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-                  state.isolatedHistoryOption = null;
-                }
-              } else if (hiddenSet.has(optName)) {
-                state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-              } else {
-                state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
-              }
-              renderHistory();
-            });
-          });
+            if (state.isolatedHistoryOption === optName) {
+              state.isolatedHistoryOption = null;
+              state.hiddenHistoryOptions = [];
+            } else {
+              state.isolatedHistoryOption = optName;
+              state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
+            }
+            renderHistory();
+          };
         }
       }
 
