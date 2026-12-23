@@ -31,17 +31,23 @@
     .accent-sky { border-left: 6px solid #0ea5e9; }
     .accent-rose { border-left: 6px solid #f43f5e; }
     .accent-zinc { border-left: 6px solid #71717a; }
-    .tab-btn {
-      transition: all 0.15s ease;
+    .tab-btn { transition: all 0.15s ease; }
+    .tab-active { background: #f4f4f5; color: #09090b; }
+    .tab-inactive { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; }
+    .sort-btn { transition: all 0.15s ease; }
+    .sort-active {
+      background: #10b981;
+      color: #052e16;
+      border-color: #10b981;
     }
-    .tab-active {
-      background: #f4f4f5;
-      color: #09090b;
-    }
-    .tab-inactive {
+    .sort-inactive {
       background: #18181b;
-      color: #a1a1aa;
-      border: 1px solid #3f3f46;
+      color: #d4d4d8;
+      border-color: #3f3f46;
+    }
+    .sort-inactive:hover {
+      border-color: #71717a;
+      color: #ffffff;
     }
     .leg-row {
       display: grid;
@@ -98,6 +104,32 @@
 
     <!-- View: Flight Board -->
     <main id="viewBoard" class="space-y-4">
+      <!-- Sort Controls -->
+      <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Sort By</span>
+          <span id="sortSummary" class="text-[11px] font-medium text-emerald-400">Lowest Fare First</span>
+        </div>
+        <div class="flex flex-wrap gap-2" role="group" aria-label="Sort flights">
+          <button type="button" data-sort="fare" class="sort-btn sort-active inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
+            <span>Fare</span>
+            <span class="sort-arrow" aria-hidden="true">↑</span>
+          </button>
+          <button type="button" data-sort="totalTime" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
+            <span>Total Time (incl. layovers)</span>
+            <span class="sort-arrow hidden" aria-hidden="true"></span>
+          </button>
+          <button type="button" data-sort="layover" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
+            <span>Layover Time</span>
+            <span class="sort-arrow hidden" aria-hidden="true"></span>
+          </button>
+          <button type="button" data-sort="stayDays" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
+            <span>Stay Days in Lucknow</span>
+            <span class="sort-arrow hidden" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
       <div id="flightCards" class="space-y-4"></div>
     </main>
 
@@ -183,7 +215,9 @@
     let state = {
       flights: [...FALLBACK_FLIGHTS],
       history: [...FALLBACK_HISTORY],
-      chart: null
+      chart: null,
+      sortBy: 'fare',     // 'fare' | 'totalTime' | 'layover' | 'stayDays'
+      sortDir: 'asc'      // 'asc' | 'desc'
     };
 
     function escapeHtml(str) {
@@ -233,6 +267,59 @@
       return Number.isFinite(n) ? n : 0;
     }
 
+    function parseDurationMins(str) {
+      if (!str) return null;
+      const hMatch = String(str).match(/(\d+)\s*h/i);
+      const mMatch = String(str).match(/(\d+)\s*m/i);
+      if (!hMatch && !mMatch) return null;
+      return (hMatch ? Number(hMatch[1]) * 60 : 0) + (mMatch ? Number(mMatch[1]) : 0);
+    }
+
+    function fmtMins(mins) {
+      if (!Number.isFinite(mins) || mins <= 0) return '—';
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${h}h ${String(m).padStart(2, '0')}m`;
+    }
+
+    function calcStayDays(f) {
+      if (!f.outboundDate || !f.returnDate) return null;
+      const out = new Date(f.outboundDate + 'T00:00:00Z');
+      const ret = new Date(f.returnDate + 'T00:00:00Z');
+      if (Number.isNaN(out.getTime()) || Number.isNaN(ret.getTime())) return null;
+      const rawDiff = Math.round((ret - out) / 86400000);
+      // Estimate day offset from +1 markers in outbound leg string
+      const plusMatches = (f.outLegDetails || '').match(/\+(\d+)/g);
+      let arrivalOffset = 0;
+      if (plusMatches && plusMatches.length) {
+        arrivalOffset = plusMatches.reduce((acc, m) => acc + Number(m.replace('+', '')), 0);
+      } else {
+        // Fallback: most SYD -> LKO trips arrive next day (+1)
+        arrivalOffset = 1;
+      }
+      const stay = rawDiff - arrivalOffset;
+      return stay >= 0 ? stay : rawDiff;
+    }
+
+    function getSortMetrics(f) {
+      const outTotalMins = parseDurationMins(f.outDoorToDoor) || 0;
+      const retTotalMins = parseDurationMins(f.retDoorToDoor) || 0;
+      const totalDoorToDoorMins = outTotalMins + retTotalMins;
+
+      const outLayoverMins = parseDurationMins(f.outTotalLayover) || 0;
+      const retLayoverMins = parseDurationMins(f.retTotalLayover) || 0;
+      const totalLayoverMins = outLayoverMins + retLayoverMins;
+
+      const stayDays = calcStayDays(f);
+
+      return {
+        fare: f.totalFare || 999999,
+        totalDoorToDoorMins,
+        totalLayoverMins,
+        stayDays: stayDays !== null ? stayDays : -1
+      };
+    }
+
     function fmtAUD(n) {
       if (!Number.isFinite(n) || n <= 0) return '—';
       return 'A$' + Math.round(n).toLocaleString('en-AU');
@@ -251,7 +338,6 @@
     }
 
     function parseLeg(legStr) {
-      // Example: "MH140 SYD 10:10 PM (Fri 2 Jul) -> KUL 5:15 AM+1 (9h 05m)"
       const durMatch = legStr.match(/\(([^()]*\dh[^()]*)\)\s*$/);
       const duration = durMatch ? durMatch[1].trim() : '';
       const main = durMatch ? legStr.slice(0, durMatch.index).trim() : legStr.trim();
@@ -259,6 +345,33 @@
       const flightNo = flightMatch ? flightMatch[1].replace(/\s+/, ' ') : 'LEG';
       const route = flightMatch ? flightMatch[2] : main;
       return { flightNo, route, duration };
+    }
+
+    function updateSortUI() {
+      const labels = {
+        fare: { asc: 'Lowest Fare First', desc: 'Highest Fare First' },
+        totalTime: { asc: 'Shortest Total Time First', desc: 'Longest Total Time First' },
+        layover: { asc: 'Shortest Layovers First', desc: 'Longest Layovers First' },
+        stayDays: { asc: 'Fewest Stay Days First', desc: 'Most Stay Days in LKO First' }
+      };
+      const summaryEl = document.getElementById('sortSummary');
+      if (summaryEl) summaryEl.textContent = labels[state.sortBy][state.sortDir];
+
+      document.querySelectorAll('.sort-btn').forEach(btn => {
+        const key = btn.dataset.sort;
+        const arrow = btn.querySelector('.sort-arrow');
+        if (key === state.sortBy) {
+          btn.classList.add('sort-active');
+          btn.classList.remove('sort-inactive');
+          arrow.classList.remove('hidden');
+          arrow.textContent = state.sortDir === 'asc' ? '↑' : '↓';
+        } else {
+          btn.classList.remove('sort-active');
+          btn.classList.add('sort-inactive');
+          arrow.classList.add('hidden');
+          arrow.textContent = '';
+        }
+      });
     }
 
     function renderLegTimeline(label, legDetailsStr, layoverDetailsStr, totalFlight, totalLayover, doorToDoor) {
@@ -317,8 +430,27 @@
     function renderFlights() {
       const container = document.getElementById('flightCards');
       const countBadge = document.getElementById('flightCountBadge');
-      const sorted = [...state.flights].sort((a, b) => (a.totalFare || 999999) - (b.totalFare || 999999));
+      const mul = state.sortDir === 'asc' ? 1 : -1;
+
+      const sorted = [...state.flights].sort((a, b) => {
+        const ma = getSortMetrics(a);
+        const mb = getSortMetrics(b);
+        let diff = 0;
+        if (state.sortBy === 'fare') {
+          diff = ma.fare - mb.fare;
+        } else if (state.sortBy === 'totalTime') {
+          diff = (ma.totalDoorToDoorMins || 999999) - (mb.totalDoorToDoorMins || 999999);
+        } else if (state.sortBy === 'layover') {
+          diff = (ma.totalLayoverMins || 999999) - (mb.totalLayoverMins || 999999);
+        } else if (state.sortBy === 'stayDays') {
+          diff = ma.stayDays - mb.stayDays;
+        }
+        if (diff === 0) return ma.fare - mb.fare;
+        return diff * mul;
+      });
+
       countBadge.textContent = `${sorted.length} tracked`;
+      updateSortUI();
 
       if (!sorted.length) {
         container.innerHTML = `<div class="card p-6 text-center text-sm text-zinc-400">No flights tracked yet. Ask Gemini to add a flight option!</div>`;
@@ -327,11 +459,13 @@
 
       container.innerHTML = sorted.map((f, idx) => {
         const accent = ACCENTS[idx % ACCENTS.length];
+        const m = getSortMetrics(f);
         const isSingle = /single/i.test(f.ticketType) && !/separate/i.test(f.ticketType);
         const ticketBadge = isSingle
           ? `<span class="inline-flex items-center rounded-full bg-emerald-500/20 border border-emerald-500/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">✓ ${escapeHtml(f.ticketType)}</span>`
           : `<span class="inline-flex items-center rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">⚠ ${escapeHtml(f.ticketType || 'Separate Tickets')}</span>`;
 
+        const stayLabel = m.stayDays >= 0 ? `${m.stayDays} days in LKO` : '—';
         const linkHtml = f.sourceUrl && f.sourceUrl.startsWith('http')
           ? `<a href="${escapeHtml(f.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition">View on Google Flights ↗</a>`
           : '';
@@ -354,7 +488,9 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-2 pt-0.5">
                   ${ticketBadge}
-                  <span class="text-[11px] text-zinc-400">Checked ${escapeHtml(f.lastChecked || '—')}</span>
+                  <span class="inline-flex items-center rounded-full bg-violet-500/15 border border-violet-500/40 px-2.5 py-0.5 text-[11px] font-bold text-violet-300">🗓 ${escapeHtml(stayLabel)}</span>
+                  <span class="inline-flex items-center rounded-full bg-zinc-800 border border-zinc-700 px-2 py-0.5 text-[11px] font-semibold text-zinc-200">Total ${escapeHtml(fmtMins(m.totalDoorToDoorMins))}</span>
+                  <span class="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-300">Layovers ${escapeHtml(fmtMins(m.totalLayoverMins))}</span>
                 </div>
               </div>
 
@@ -362,6 +498,7 @@
               <div class="shrink-0 text-left sm:text-right">
                 <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">${escapeHtml(fmtAUD(f.totalFare))}</div>
                 <div class="text-xs font-bold text-emerald-400">${escapeHtml(fmtAUD(f.perPerson || (f.totalFare / 4)))} / pp return</div>
+                <div class="text-[11px] text-zinc-500 mt-0.5">Checked ${escapeHtml(f.lastChecked || '—')}</div>
               </div>
             </div>
 
@@ -384,7 +521,7 @@
               </div>
             ` : ''}
             <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <span class="text-[11px] text-zinc-500">4 adults · Economy · Excl. AI / IX</span>
+              <span class="text-[11px] text-zinc-500">4 adults · Economy · Excl. AI / IX / I5</span>
               ${linkHtml}
             </div>
           </article>
@@ -418,7 +555,6 @@
       const ctx = document.getElementById('historyChart').getContext('2d');
       if (state.chart) state.chart.destroy();
 
-      // Group by option name
       const dates = [...new Set(rows.map(r => r.date))].sort();
       const options = [...new Set(rows.map(r => r.option))];
       const palette = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e'];
@@ -647,6 +783,20 @@
 
       if (!isBoard) renderHistory();
     }
+
+    document.querySelectorAll('.sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.sort;
+        if (state.sortBy === key) {
+          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.sortBy = key;
+          // Default stayDays to descending (most days in Lucknow first), others ascending
+          state.sortDir = key === 'stayDays' ? 'desc' : 'asc';
+        }
+        renderFlights();
+      });
+    });
 
     document.getElementById('tabBoard').addEventListener('click', () => switchTab('board'));
     document.getElementById('tabHistory').addEventListener('click', () => switchTab('history'));
