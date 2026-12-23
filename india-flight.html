@@ -231,7 +231,9 @@
       chart: null,
       sortBy: 'fare',     // 'fare' | 'totalTime' | 'layover' | 'stayDays'
       sortDir: 'asc',     // 'asc' | 'desc'
-      hiddenHistoryOptions: []
+      hiddenHistoryOptions: [],
+      isolatedHistoryOption: null,
+      lastChipTap: { option: null, time: 0 }
     };
 
     function escapeHtml(str) {
@@ -582,14 +584,32 @@
 
       const allSortedRows = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
       const allFlights = getSortedHistoryFlights(allSortedRows);
+      const allOptionNames = new Set(allFlights.map(f => f.option));
+
+      // Clean up stale isolated option if no longer in data
+      if (state.isolatedHistoryOption && !allOptionNames.has(state.isolatedHistoryOption)) {
+        state.isolatedHistoryOption = null;
+      }
+
       const hiddenSet = new Set(state.hiddenHistoryOptions || []);
-      const visibleFlights = allFlights.filter(f => !hiddenSet.has(f.option));
+      const isIsolated = Boolean(state.isolatedHistoryOption);
+
+      const visibleFlights = allFlights.filter(f => {
+        if (isIsolated) return f.option === state.isolatedHistoryOption;
+        return !hiddenSet.has(f.option);
+      });
       const visibleSet = new Set(visibleFlights.map(f => f.option));
       const rows = allSortedRows.filter(r => visibleSet.has(r.option || 'Tracked Flight'));
 
+      const hiddenCount = isIsolated
+        ? Math.max(0, allFlights.length - 1)
+        : allFlights.filter(f => hiddenSet.has(f.option)).length;
+
       if (restoreBtn) {
-        restoreBtn.classList.toggle('hidden', hiddenSet.size === 0);
-        restoreBtn.textContent = `Restore All Flights (${hiddenSet.size} hidden)`;
+        restoreBtn.classList.toggle('hidden', hiddenCount === 0);
+        restoreBtn.textContent = isIsolated
+          ? `Show All Flights (${hiddenCount} hidden)`
+          : `Restore All Flights (${hiddenCount} hidden)`;
       }
 
       if (chipsWrap) {
@@ -597,18 +617,22 @@
           chipsWrap.innerHTML = `<div class="text-xs text-zinc-500">No flights in history.</div>`;
         } else {
           chipsWrap.innerHTML = allFlights.map((f, idx) => {
-            const isHidden = hiddenSet.has(f.option);
+            const isThisIsolated = isIsolated && state.isolatedHistoryOption === f.option;
+            const isHidden = !visibleSet.has(f.option);
             const fareTxt = Number.isFinite(f.minFare) ? fmtAUD(f.minFare) : '—';
             const oldestTxt = f.oldestDate === '9999-99-99' ? '—' : f.oldestDate;
+            const badgeText = isThisIsolated ? 'Only Shown' : (isHidden ? 'Hidden' : 'Remove');
             return `
               <button
                 type="button"
-                data-history-index="${idx}" data-history-option="${escapeHtml(f.option)}"
-                title="Click to remove this flight · Double-click to remove all other flights"
+                data-history-index="${idx}"
+                title="Click to remove this flight · Double-click to keep only this flight"
                 class="history-flight-btn w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition ${
-                  isHidden
-                    ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60 line-through'
-                    : 'bg-zinc-900 border-zinc-700 hover:border-emerald-500 text-zinc-100'
+                  isThisIsolated
+                    ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200'
+                    : (isHidden
+                      ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60 line-through'
+                      : 'bg-zinc-900 border-zinc-700 hover:border-emerald-500 text-zinc-100')
                 }"
               >
                 <div class="min-w-0 flex items-center gap-2">
@@ -618,13 +642,12 @@
                 <div class="shrink-0 flex items-center gap-2">
                   <span class="text-[10px] text-zinc-400 hidden sm:inline">oldest ${escapeHtml(oldestTxt)}</span>
                   <span class="font-bold text-emerald-400">${escapeHtml(fareTxt)}</span>
-                  <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">${isHidden ? 'Hidden' : 'Remove'}</span>
+                  <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-300">${badgeText}</span>
                 </div>
               </button>
             `;
           }).join('');
 
-          // Use index-based lookup so special chars/entities never break matching
           chipsWrap.querySelectorAll('.history-flight-btn').forEach(btn => {
             const optIndex = Number(btn.dataset.historyIndex);
             const targetFlight = allFlights[optIndex];
@@ -632,14 +655,22 @@
             const optName = targetFlight.option;
 
             btn.addEventListener('click', (e) => {
-              // Handle double-click directly via e.detail >= 2 for reliable isolation
-              if (e.detail >= 2) {
-                const currentlyOnlyThis =
-                  !hiddenSet.has(optName) &&
-                  allFlights.every(x => x.option === optName || hiddenSet.has(x.option));
-                if (currentlyOnlyThis) {
+              const now = Date.now();
+              const isDouble =
+                e.detail >= 2 ||
+                (state.lastChipTap.option === optName && now - state.lastChipTap.time < 420);
+
+              state.lastChipTap = { option: optName, time: now };
+
+              if (isDouble) {
+                state.lastChipTap = { option: null, time: 0 };
+                if (state.isolatedHistoryOption === optName) {
+                  // Double-click again on the isolated flight restores all
+                  state.isolatedHistoryOption = null;
                   state.hiddenHistoryOptions = [];
                 } else {
+                  // Isolate this flight and hide all others
+                  state.isolatedHistoryOption = optName;
                   state.hiddenHistoryOptions = allFlights
                     .map(x => x.option)
                     .filter(x => x !== optName);
@@ -648,8 +679,17 @@
                 return;
               }
 
-              // Single click: remove/toggle this flight (or restore if already isolated)
-              if (hiddenSet.has(optName)) {
+              // Single click
+              if (state.isolatedHistoryOption) {
+                if (state.isolatedHistoryOption === optName) {
+                  state.isolatedHistoryOption = null;
+                  state.hiddenHistoryOptions = [];
+                } else {
+                  // Add this flight alongside the isolated one
+                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
+                  state.isolatedHistoryOption = null;
+                }
+              } else if (hiddenSet.has(optName)) {
                 state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
               } else {
                 state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
@@ -930,6 +970,8 @@
 
     document.getElementById('restoreAllHistoryBtn').addEventListener('click', () => {
       state.hiddenHistoryOptions = [];
+      state.isolatedHistoryOption = null;
+      state.lastChipTap = { option: null, time: 0 };
       renderHistory();
     });
 
