@@ -154,7 +154,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 class="text-sm font-bold text-white">Tracked Flights in Price History</h3>
-            <p class="text-[11px] text-zinc-400">Cheapest on top · oldest on bottom · Click <span class="text-zinc-200 font-semibold">Remove</span> to hide · Click <span class="text-emerald-300 font-semibold">Only</span> (or double-click row) to hide all others</p>
+            <p class="text-[11px] text-zinc-400">Cheapest on top · oldest on bottom · Tap a flight to cross it off or bring it back · Double-tap to show only that one · Tap the only one left to show all</p>
           </div>
           <button id="restoreAllHistoryBtn" type="button" class="hidden rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-2.5 py-1 text-[11px] font-bold text-emerald-400 transition">
             Restore All Flights
@@ -578,6 +578,48 @@
       });
     }
 
+    function visibleHistoryOptions(all) {
+      if (state.isolatedHistoryOption) return [state.isolatedHistoryOption];
+      return all.filter(x => !state.hiddenHistoryOptions.includes(x));
+    }
+
+    function showOnlyHistory(opt, all) {
+      state.isolatedHistoryOption = opt;
+      state.hiddenHistoryOptions = all.filter(x => x !== opt);
+    }
+
+    function showAllHistory() {
+      state.isolatedHistoryOption = null;
+      state.hiddenHistoryOptions = [];
+    }
+
+    // Tap: cross off / bring back. Double tap: keep only this one.
+    // Tapping the only one left brings everything back.
+    function tapHistoryOption(opt, all) {
+      const now = Date.now();
+      const last = state.lastChipTap;
+      const visible = visibleHistoryOptions(all);
+      const wasSolo = all.length > 1 && visible.length === 1 && visible[0] === opt;
+
+      if (last.option === opt && now - last.time < 350) {
+        state.lastChipTap = { option: null, time: 0 };
+        if (last.wasSolo) showAllHistory();
+        else showOnlyHistory(opt, all);
+      } else {
+        state.lastChipTap = { option: opt, time: now, wasSolo };
+        if (wasSolo || all.length === 1 && !visible.length) {
+          showAllHistory();
+        } else {
+          const hidden = new Set(all.filter(x => !visible.includes(x)));
+          if (hidden.has(opt)) hidden.delete(opt);
+          else hidden.add(opt);
+          state.isolatedHistoryOption = null;
+          state.hiddenHistoryOptions = [...hidden];
+        }
+      }
+      renderHistory();
+    }
+
     function renderHistory() {
       const tbody = document.getElementById('historyRows');
       const readout = document.getElementById('scrubReadout');
@@ -653,7 +695,7 @@
             return `
               <div
                 data-history-index="${idx}"
-                class="history-flight-row w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition select-none ${
+                class="history-flight-row w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition select-none cursor-pointer touch-manipulation ${
                   isThisIsolated
                     ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200'
                     : (isHidden
@@ -688,63 +730,21 @@
             `;
           }).join('');
 
-          // Clear any stale click/dblclick handlers by replacing via assignment after cloning or direct delegation
           chipsWrap.onclick = (e) => {
-            const actionEl = e.target.closest('[data-action]');
             const row = e.target.closest('.history-flight-row');
-            if (!row || !actionEl) return;
-            const optIndex = Number(row.dataset.historyIndex);
-            const targetFlight = allFlights[optIndex];
-            if (!targetFlight) return;
-            const optName = targetFlight.option;
-            const action = actionEl.dataset.action;
+            if (!row) return;
+            const flight = allFlights[Number(row.dataset.historyIndex)];
+            if (!flight) return;
+            const all = allFlights.map(x => x.option);
 
-            if (action === 'isolate') {
-              if (state.isolatedHistoryOption === optName) {
-                state.isolatedHistoryOption = null;
-                state.hiddenHistoryOptions = [];
-              } else {
-                state.isolatedHistoryOption = optName;
-                state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
-              }
+            if (e.target.closest('[data-action="isolate"]')) {
+              state.lastChipTap = { option: null, time: 0 };
+              if (state.isolatedHistoryOption === flight.option) showAllHistory();
+              else showOnlyHistory(flight.option, all);
               renderHistory();
               return;
             }
-
-            if (action === 'toggle') {
-              if (state.isolatedHistoryOption) {
-                if (state.isolatedHistoryOption === optName) {
-                  state.isolatedHistoryOption = null;
-                  state.hiddenHistoryOptions = [];
-                } else {
-                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-                  state.isolatedHistoryOption = null;
-                }
-              } else if (hiddenSet.has(optName)) {
-                state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-              } else {
-                state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
-              }
-              renderHistory();
-            }
-          };
-
-          chipsWrap.ondblclick = (e) => {
-            const row = e.target.closest('.history-flight-row');
-            if (!row) return;
-            const optIndex = Number(row.dataset.historyIndex);
-            const targetFlight = allFlights[optIndex];
-            if (!targetFlight) return;
-            const optName = targetFlight.option;
-
-            if (state.isolatedHistoryOption === optName) {
-              state.isolatedHistoryOption = null;
-              state.hiddenHistoryOptions = [];
-            } else {
-              state.isolatedHistoryOption = optName;
-              state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
-            }
-            renderHistory();
+            tapHistoryOption(flight.option, all);
           };
         }
       }
@@ -839,22 +839,7 @@
               position: 'bottom',
               labels: { color: '#d4d4d8', boxWidth: 10, usePointStyle: true, font: { size: 11 } },
               onClick: (_e, legendItem) => {
-                const optName = legendItem.text;
-                if (!optName) return;
-                if (state.isolatedHistoryOption) {
-                  if (state.isolatedHistoryOption === optName) {
-                    state.isolatedHistoryOption = null;
-                    state.hiddenHistoryOptions = [];
-                  } else {
-                    state.isolatedHistoryOption = optName;
-                    state.hiddenHistoryOptions = allFlights.map(x => x.option).filter(x => x !== optName);
-                  }
-                } else if (hiddenSet.has(optName)) {
-                  state.hiddenHistoryOptions = state.hiddenHistoryOptions.filter(x => x !== optName);
-                } else {
-                  state.hiddenHistoryOptions = [...state.hiddenHistoryOptions, optName];
-                }
-                renderHistory();
+                if (legendItem.text) tapHistoryOption(legendItem.text, allFlights.map(x => x.option));
               }
             },
             tooltip: {
