@@ -1,1042 +1,150 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SYD ↔ LKO July 2027 · Flight Tracker</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root { color-scheme: dark; }
-    * { box-sizing: border-box; }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #000000;
-      color: #f4f4f5;
-      margin: 0;
-      overflow-x: hidden;
-    }
-    .card {
-      background: #18181b;
-      border: 2px solid #27272a;
-      border-radius: 16px;
-      overflow: hidden;
-    }
-    .accent-emerald { border-left: 6px solid #10b981; }
-    .accent-amber { border-left: 6px solid #f59e0b; }
-    .accent-violet { border-left: 6px solid #8b5cf6; }
-    .accent-sky { border-left: 6px solid #0ea5e9; }
-    .accent-rose { border-left: 6px solid #f43f5e; }
-    .accent-zinc { border-left: 6px solid #71717a; }
-    .tab-btn { transition: all 0.15s ease; }
-    .tab-active { background: #f4f4f5; color: #09090b; }
-    .tab-inactive { background: #18181b; color: #a1a1aa; border: 1px solid #3f3f46; }
-    .sort-btn { transition: all 0.15s ease; }
-    .sort-active {
-      background: #10b981;
-      color: #052e16;
-      border-color: #10b981;
-    }
-    .sort-inactive {
-      background: #18181b;
-      color: #d4d4d8;
-      border-color: #3f3f46;
-    }
-    .sort-inactive:hover {
-      border-color: #71717a;
-      color: #ffffff;
-    }
-    .leg-row {
-      display: grid;
-      grid-template-columns: 64px minmax(0, 1fr) auto;
-      gap: 8px;
-      align-items: center;
-    }
-    @media (max-width: 420px) {
-      .leg-row {
-        grid-template-columns: 56px minmax(0, 1fr) auto;
-        gap: 6px;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sydney to Lucknow, July 2027</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{color-scheme:dark;--card:#18181b;--line:#2f2f35;--mute:#a1a1aa;--good:#34d399;--bad:#fb7185;--warn:#fbbf24}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f4f4f5;font:14px/1.4 Inter,-apple-system,sans-serif}
+main{max-width:720px;margin:auto;padding:14px 10px 40px}
+h1{font-size:21px;margin:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.mute{color:var(--mute);font-size:12px}
+.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+button{font:inherit;font-weight:600;color:#f4f4f5;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 12px}
+button.on{background:var(--good);border-color:var(--good);color:#052e16}
+.bar{display:flex;gap:6px;margin:10px 0;overflow-x:auto}.bar button{white-space:nowrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.card.best{border-color:var(--good)}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+.price{font-size:23px;font-weight:800}
+.dir{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+.times{font-weight:600}
+h3{font-size:13px;margin:12px 0 4px}
+.leg{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:2px 0}
+.chip{display:flex;gap:8px;align-items:center;margin-top:6px}
+.chip button[data-flip]{flex:1;display:flex;justify-content:space-between;gap:8px;text-align:left;font-size:12px}
+.chip.off button:first-child{opacity:.45;text-decoration:line-through}
+.dot{width:10px;height:10px;border-radius:5px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:12px}
+td{padding:6px 4px 6px 0;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap}
+</style>
 </head>
-<body class="min-h-screen bg-black text-zinc-100 antialiased">
-  <div class="mx-auto max-w-3xl px-3 sm:px-5 py-4 sm:py-6">
-
-    <!-- Header -->
-    <header class="mb-4 flex flex-col gap-3">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">SYD ↔ LKO · Jul 2027</h1>
-            <span id="flightCountBadge" class="inline-flex items-center rounded-full bg-zinc-800 border border-zinc-700 px-2.5 py-0.5 text-xs font-semibold text-zinc-200">1 tracked</span>
-          </div>
-          <p class="mt-1 text-xs sm:text-sm text-zinc-400">4 adults · Economy return · AUD · Only your hand-picked flights</p>
-        </div>
-        <button id="syncBtn" type="button" class="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-zinc-900 border-2 border-zinc-700 hover:border-emerald-500 px-3 py-2 text-xs font-bold text-zinc-100 active:scale-95 transition">
-          <span id="syncIcon" aria-hidden="true">↻</span>
-          <span id="syncLabel">Sync Sheet</span>
-        </button>
-      </div>
-
-      <!-- Status strip -->
-      <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span id="statusDot" class="h-2 w-2 rounded-full bg-emerald-400 shrink-0"></span>
-          <span id="statusText" class="text-zinc-300 truncate">Synced snapshot · 2026-12-22</span>
-        </div>
-        <a href="https://docs.google.com/spreadsheets/d/1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ/edit" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-400 hover:text-emerald-300 whitespace-nowrap">Open Sheet ↗</a>
-      </div>
-
-      <!-- Tabs -->
-      <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Dashboard views">
-        <button id="tabBoard" type="button" role="tab" aria-selected="true" class="tab-btn tab-active rounded-xl py-2.5 text-sm font-bold">
-          Flight Board
-        </button>
-        <button id="tabHistory" type="button" role="tab" aria-selected="false" class="tab-btn tab-inactive rounded-xl py-2.5 text-sm font-bold">
-          Price History
-        </button>
-      </div>
-    </header>
-
-    <!-- View: Flight Board -->
-    <main id="viewBoard" class="space-y-4">
-      <!-- Sort Controls -->
-      <div class="rounded-2xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Sort By</span>
-          <span id="sortSummary" class="text-[11px] font-medium text-emerald-400">Lowest Fare First</span>
-        </div>
-        <div class="flex flex-wrap gap-2" role="group" aria-label="Sort flights">
-          <button type="button" data-sort="fare" class="sort-btn sort-active inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
-            <span>Fare</span>
-            <span class="sort-arrow" aria-hidden="true">↑</span>
-          </button>
-          <button type="button" data-sort="totalTime" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
-            <span>Total Time (incl. layovers)</span>
-            <span class="sort-arrow hidden" aria-hidden="true"></span>
-          </button>
-          <button type="button" data-sort="layover" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
-            <span>Layover Time</span>
-            <span class="sort-arrow hidden" aria-hidden="true"></span>
-          </button>
-          <button type="button" data-sort="stayDays" class="sort-btn sort-inactive inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold">
-            <span>Stay Days in Lucknow</span>
-            <span class="sort-arrow hidden" aria-hidden="true"></span>
-          </button>
-        </div>
-      </div>
-
-      <div id="flightCards" class="space-y-4"></div>
-    </main>
-
-    <!-- View: Price History -->
-    <section id="viewHistory" class="hidden space-y-4">
-      <div class="card p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div>
-            <h2 class="text-base font-bold text-white">Price Trend (AUD · 4 pax)</h2>
-            <p class="text-xs text-zinc-400">Hover or tap/drag across the chart to inspect exact dates</p>
-          </div>
-          <div id="scrubReadout" class="rounded-lg bg-zinc-900 border border-zinc-700 px-2.5 py-1 text-xs font-semibold text-emerald-400">
-            Latest: A$7,377
-          </div>
-        </div>
-        <div class="relative h-72 w-full">
-          <canvas id="historyChart"></canvas>
-        </div>
-      </div>
-
-      <div class="card p-4 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm font-bold text-white">Tracked Flights in Price History</h3>
-            <p class="text-[11px] text-zinc-400">Cheapest on top · oldest on bottom · Tap a flight to cross it off or bring it back · Double-tap to show only that one · Tap the only one left to show all</p>
-          </div>
-          <button id="restoreAllHistoryBtn" type="button" class="hidden rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-2.5 py-1 text-[11px] font-bold text-emerald-400 transition">
-            Restore All Flights
-          </button>
-        </div>
-        <div id="historyFilterBanner" class="hidden rounded-lg bg-emerald-950/50 border border-emerald-700/60 px-3 py-1.5 text-[11px] text-emerald-200 flex items-center justify-between gap-2"></div>
-        <div id="historyFlightChips" class="space-y-2"></div>
-      </div>
-
-      <div class="card p-4">
-        <h3 class="text-sm font-bold text-white mb-2">History Log</h3>
-        <div id="historyTableWrap" class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead>
-              <tr class="border-b border-zinc-800 text-zinc-400">
-                <th class="py-2 pr-3 font-semibold">Date</th>
-                <th class="py-2 pr-3 font-semibold">Option</th>
-                <th class="py-2 pr-3 font-semibold text-right">Total</th>
-                <th class="py-2 font-semibold text-right">Per Pax</th>
-              </tr>
-            </thead>
-            <tbody id="historyRows" class="divide-y divide-zinc-800/80"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <footer class="mt-6 pb-4 text-center text-[11px] text-zinc-500">
-      Auto-syncs live from Google Sheets · Excludes Air India &amp; Air India Express · NSW Term 3 starts Tue 20 Jul 2027
-    </footer>
-  </div>
-
-  <script>
-    const SHEET_ID = '1wycI9ir0vwTeu48NX6MGERFmbErLePUUSZdQrJUxVEQ';
-    const FARES_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('Latest Fares')}`;
-    const HISTORY_CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent('History Log')}`;
-
-    const ACCENTS = ['accent-emerald', 'accent-amber', 'accent-violet', 'accent-sky', 'accent-rose', 'accent-zinc'];
-    const HISTORY_PALETTE = ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#f43f5e', '#14b8a6'];
-
-    // Grounded initial snapshot matching Latest Fares (updated 2026-12-22)
-    const FALLBACK_FLIGHTS = [
-      {
-        optionName: 'SYD MH + 6E (Fri 2 Jul - Sat 17 Jul)',
-        ticketType: 'Separate Tickets (Re-check bags in DEL)',
-        outboundDate: '2027-07-02',
-        returnDate: '2027-07-17',
-        landSydDate: '2027-07-18',
-        airlineSummary: 'Malaysia Airlines + IndiGo',
-        totalFare: 7377,
-        perPerson: 1844,
-        priceBreakdown: 'MH Intl A$6,763 + IndiGo DEL-LKO A$614',
-        outLegDetails: 'MH140 SYD 10:10 PM (Fri 2 Jul) -> KUL 5:15 AM+1 (9h 05m) | MH172 KUL 9:00 AM -> DEL 12:15 PM (5h 45m) | 6E6440 DEL 4:55 PM -> LKO 6:05 PM (1h 10m)',
-        outLayoverDetails: 'KUL 3h 45m | DEL 4h 40m (self-transfer; alt 6E2151 7:45 PM gives 7h 30m buffer)',
-        outTotalFlight: '16h 00m',
-        outTotalLayover: '8h 25m',
-        outDoorToDoor: '24h 25m',
-        retLegDetails: '6E2190 LKO 7:20 AM (Sat 17 Jul) -> DEL 8:35 AM (1h 15m) | MH173 DEL 1:15 PM -> KUL 9:25 PM (5h 40m) | MH123 KUL 11:45 PM -> SYD 10:00 AM+1 (8h 15m)',
-        retLayoverDetails: 'DEL 4h 40m (self-transfer; alt 6E889 6:15 AM gives 5h 45m buffer) | KUL 2h 20m',
-        retTotalFlight: '15h 10m',
-        retTotalLayover: '7h 00m',
-        retDoorToDoor: '22h 10m',
-        notes: '0 school days missed (Mon 19 Jul rest day). Dep 10:10 PM Fri 2 Jul allows full school day + 3h check-in. No DEL hotel needed outbound. Check IndiGo domestic baggage allowance vs MH intl allowance. MH172 & 6E6440 flagged often delayed 30+ min.',
-        sourceUrl: 'https://www.google.com/travel/flights/search?tfs=CDEQAho0EgoyMDI3LTA3LTAyOgJBSToCSTU6AklYOgJJNToCSVhAFGoHCAESA1NZRHIHCAESA0RFTBoeEgoyMDI3LTA3LTE3agcIARIDREVMcgcIARIDU1lEQAFAAUABQAFIAVIDQVVEenRDalJJTVhZMk1GRmtTRmh1ZFRSQlJVNW9TMmRDUnkwdExTMHRMUzB0TFhOdGFtUXhNVUZCUVVGQlIzTnhWV1EwU25OalNWVkJFZ3ROU0RFME1IeE5TREUzTWhvTENMaWpLUkFDR2dOQlZVUTRNM0RZNnhvPboBBAgCEAI&curr=AUD&gl=AU&hl=en-AU&source=gemini',
-        lastChecked: '2026-12-22'
-      }
-    ];
-
-    const FALLBACK_HISTORY = [
-      { date: '2026-12-22', option: 'SYD MH + 6E (Fri 2 Jul - Sat 17 Jul)', total: 7377, perPax: 1844 }
-    ];
-
-    let state = {
-      flights: [...FALLBACK_FLIGHTS],
-      history: [...FALLBACK_HISTORY],
-      chart: null,
-      sortBy: 'fare',     // 'fare' | 'totalTime' | 'layover' | 'stayDays'
-      sortDir: 'asc',     // 'asc' | 'desc'
-      hiddenHistoryOptions: [],
-      isolatedHistoryOption: null,
-      lastChipTap: { option: null, time: 0 }
-    };
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function parseCSV(text) {
-      const rows = [];
-      let row = [];
-      let cell = '';
-      let inQuotes = false;
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-        if (ch === '"' && inQuotes && next === '"') {
-          cell += '"';
-          i++;
-        } else if (ch === '"') {
-          inQuotes = !inQuotes;
-        } else if (ch === ',' && !inQuotes) {
-          row.push(cell.trim());
-          cell = '';
-        } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
-          if (ch === '\r' && next === '\n') i++;
-          row.push(cell.trim());
-          if (row.some(c => c !== '')) rows.push(row);
-          row = [];
-          cell = '';
-        } else {
-          cell += ch;
-        }
-      }
-      if (cell.length || row.length) {
-        row.push(cell.trim());
-        if (row.some(c => c !== '')) rows.push(row);
-      }
-      return rows;
-    }
-
-    function parseNum(val) {
-      const n = Number(String(val ?? '').replace(/[^0-9.-]/g, ''));
-      return Number.isFinite(n) ? n : 0;
-    }
-
-    function parseDurationMins(str) {
-      if (!str) return null;
-      const hMatch = String(str).match(/(\d+)\s*h/i);
-      const mMatch = String(str).match(/(\d+)\s*m/i);
-      if (!hMatch && !mMatch) return null;
-      return (hMatch ? Number(hMatch[1]) * 60 : 0) + (mMatch ? Number(mMatch[1]) : 0);
-    }
-
-    function fmtMins(mins) {
-      if (!Number.isFinite(mins) || mins <= 0) return '—';
-      const h = Math.floor(mins / 60);
-      const m = mins % 60;
-      return `${h}h ${String(m).padStart(2, '0')}m`;
-    }
-
-    function calcStayDays(f) {
-      if (!f.outboundDate || !f.returnDate) return null;
-      const out = new Date(f.outboundDate + 'T00:00:00Z');
-      const ret = new Date(f.returnDate + 'T00:00:00Z');
-      if (Number.isNaN(out.getTime()) || Number.isNaN(ret.getTime())) return null;
-      const rawDiff = Math.round((ret - out) / 86400000);
-      // Estimate day offset from +1 markers in outbound leg string
-      const plusMatches = (f.outLegDetails || '').match(/\+(\d+)/g);
-      let arrivalOffset = 0;
-      if (plusMatches && plusMatches.length) {
-        arrivalOffset = plusMatches.reduce((acc, m) => acc + Number(m.replace('+', '')), 0);
-      } else {
-        // Fallback: most SYD -> LKO trips arrive next day (+1)
-        arrivalOffset = 1;
-      }
-      const stay = rawDiff - arrivalOffset;
-      return stay >= 0 ? stay : rawDiff;
-    }
-
-    function getSortMetrics(f) {
-      const outTotalMins = parseDurationMins(f.outDoorToDoor) || 0;
-      const retTotalMins = parseDurationMins(f.retDoorToDoor) || 0;
-      const totalDoorToDoorMins = outTotalMins + retTotalMins;
-
-      const outLayoverMins = parseDurationMins(f.outTotalLayover) || 0;
-      const retLayoverMins = parseDurationMins(f.retTotalLayover) || 0;
-      const totalLayoverMins = outLayoverMins + retLayoverMins;
-
-      const stayDays = calcStayDays(f);
-
-      return {
-        fare: f.totalFare || 999999,
-        totalDoorToDoorMins,
-        totalLayoverMins,
-        stayDays: stayDays !== null ? stayDays : -1
-      };
-    }
-
-    function fmtAUD(n) {
-      if (!Number.isFinite(n) || n <= 0) return '—';
-      return 'A$' + Math.round(n).toLocaleString('en-AU');
-    }
-
-    function fmtDate(iso) {
-      if (!iso) return '—';
-      const d = new Date(iso + (iso.length === 10 ? 'T00:00:00' : ''));
-      if (Number.isNaN(d.getTime())) return iso;
-      return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-    }
-
-    function splitPipe(str) {
-      if (!str) return [];
-      return str.split('|').map(s => s.trim()).filter(Boolean);
-    }
-
-    function parseLeg(legStr) {
-      const durMatch = legStr.match(/\(([^()]*\dh[^()]*)\)\s*$/);
-      const duration = durMatch ? durMatch[1].trim() : '';
-      const main = durMatch ? legStr.slice(0, durMatch.index).trim() : legStr.trim();
-      const flightMatch = main.match(/^([A-Z0-9]{2}\s*\d{1,4})\s+(.*)$/);
-      const flightNo = flightMatch ? flightMatch[1].replace(/\s+/, ' ') : 'LEG';
-      const route = flightMatch ? flightMatch[2] : main;
-      return { flightNo, route, duration };
-    }
-
-    function updateSortUI() {
-      const labels = {
-        fare: { asc: 'Lowest Fare First', desc: 'Highest Fare First' },
-        totalTime: { asc: 'Shortest Total Time First', desc: 'Longest Total Time First' },
-        layover: { asc: 'Shortest Layovers First', desc: 'Longest Layovers First' },
-        stayDays: { asc: 'Fewest Stay Days First', desc: 'Most Stay Days in LKO First' }
-      };
-      const summaryEl = document.getElementById('sortSummary');
-      if (summaryEl) summaryEl.textContent = labels[state.sortBy][state.sortDir];
-
-      document.querySelectorAll('.sort-btn').forEach(btn => {
-        const key = btn.dataset.sort;
-        const arrow = btn.querySelector('.sort-arrow');
-        if (key === state.sortBy) {
-          btn.classList.add('sort-active');
-          btn.classList.remove('sort-inactive');
-          arrow.classList.remove('hidden');
-          arrow.textContent = state.sortDir === 'asc' ? '↑' : '↓';
-        } else {
-          btn.classList.remove('sort-active');
-          btn.classList.add('sort-inactive');
-          arrow.classList.add('hidden');
-          arrow.textContent = '';
-        }
-      });
-    }
-
-    function renderLegTimeline(label, legDetailsStr, layoverDetailsStr, totalFlight, totalLayover, doorToDoor) {
-      const legs = splitPipe(legDetailsStr).map(parseLeg);
-      const layovers = splitPipe(layoverDetailsStr);
-      const badgeCls = label === 'GOING'
-        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-        : 'bg-sky-500/20 text-sky-300 border-sky-500/40';
-
-      let itemsHtml = '';
-      if (!legs.length) {
-        itemsHtml = `<div class="text-xs text-zinc-400 italic py-1">No leg details yet</div>`;
-      } else {
-        legs.forEach((leg, idx) => {
-          itemsHtml += `
-            <div class="leg-row rounded-lg bg-zinc-900/90 border border-zinc-800 px-2.5 py-2">
-              <span class="inline-flex justify-center rounded-md bg-zinc-800 border border-zinc-700 px-1.5 py-0.5 text-[11px] font-bold text-white whitespace-nowrap">${escapeHtml(leg.flightNo)}</span>
-              <span class="text-xs text-zinc-200 leading-snug break-words">${escapeHtml(leg.route)}</span>
-              <span class="inline-flex items-center rounded-md bg-teal-500/15 border border-teal-500/40 px-2 py-0.5 text-[11px] font-bold text-teal-300 whitespace-nowrap">${escapeHtml(leg.duration || '—')}</span>
-            </div>
-          `;
-          if (idx < layovers.length) {
-            const lo = layovers[idx];
-            const isSelf = /self-transfer|re-check/i.test(lo);
-            const loCls = isSelf
-              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-              : 'bg-zinc-900 border-zinc-700 text-zinc-300';
-            itemsHtml += `
-              <div class="ml-3 sm:ml-6 my-1 flex items-center gap-2">
-                <span class="h-3 w-0.5 bg-amber-500/50 rounded"></span>
-                <span class="inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold ${loCls}">
-                  <span>⏱ Layover:</span>
-                  <span>${escapeHtml(lo)}</span>
-                </span>
-              </div>
-            `;
-          }
-        });
-      }
-
-      return `
-        <div class="rounded-xl bg-zinc-950 border border-zinc-800 p-3 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-extrabold tracking-wider ${badgeCls}">${label}</span>
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-              <span class="rounded-md bg-teal-500/10 border border-teal-500/30 px-2 py-0.5 font-semibold text-teal-300">Air: ${escapeHtml(totalFlight || '—')}</span>
-              <span class="rounded-md bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 font-semibold text-amber-300">Layover: ${escapeHtml(totalLayover || '—')}</span>
-              <span class="rounded-md bg-zinc-800 border border-zinc-700 px-2 py-0.5 font-bold text-white">Total: ${escapeHtml(doorToDoor || '—')}</span>
-            </div>
-          </div>
-          <div class="space-y-1.5 pt-1">${itemsHtml}</div>
-        </div>
-      `;
-    }
-
-    function renderFlights() {
-      const container = document.getElementById('flightCards');
-      const countBadge = document.getElementById('flightCountBadge');
-      const mul = state.sortDir === 'asc' ? 1 : -1;
-
-      const sorted = [...state.flights].sort((a, b) => {
-        const ma = getSortMetrics(a);
-        const mb = getSortMetrics(b);
-        let diff = 0;
-        if (state.sortBy === 'fare') {
-          diff = ma.fare - mb.fare;
-        } else if (state.sortBy === 'totalTime') {
-          diff = (ma.totalDoorToDoorMins || 999999) - (mb.totalDoorToDoorMins || 999999);
-        } else if (state.sortBy === 'layover') {
-          diff = (ma.totalLayoverMins || 999999) - (mb.totalLayoverMins || 999999);
-        } else if (state.sortBy === 'stayDays') {
-          diff = ma.stayDays - mb.stayDays;
-        }
-        if (diff === 0) return ma.fare - mb.fare;
-        return diff * mul;
-      });
-
-      countBadge.textContent = `${sorted.length} tracked`;
-      updateSortUI();
-
-      if (!sorted.length) {
-        container.innerHTML = `<div class="card p-6 text-center text-sm text-zinc-400">No flights tracked yet. Ask Gemini to add a flight option!</div>`;
-        return;
-      }
-
-      container.innerHTML = sorted.map((f, idx) => {
-        const accent = ACCENTS[idx % ACCENTS.length];
-        const m = getSortMetrics(f);
-        const isSingle = /single/i.test(f.ticketType) && !/separate/i.test(f.ticketType);
-        const ticketBadge = isSingle
-          ? `<span class="inline-flex items-center rounded-full bg-emerald-500/20 border border-emerald-500/50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">✓ ${escapeHtml(f.ticketType)}</span>`
-          : `<span class="inline-flex items-center rounded-full bg-amber-500/20 border border-amber-500/50 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">⚠ ${escapeHtml(f.ticketType || 'Separate Tickets')}</span>`;
-
-        const stayLabel = m.stayDays >= 0 ? `${m.stayDays} days in LKO` : '—';
-        const linkHtml = f.sourceUrl && f.sourceUrl.startsWith('http')
-          ? `<a href="${escapeHtml(f.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 rounded-lg bg-zinc-900 border border-zinc-700 hover:border-emerald-500 px-3 py-1.5 text-xs font-semibold text-emerald-400 transition">View on Google Flights ↗</a>`
-          : '';
-
-        return `
-          <article class="card ${accent} p-4 space-y-3.5">
-            <!-- Top header -->
-            <div class="flex flex-wrap items-start justify-between gap-2">
-              <div class="min-w-0 space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-extrabold text-zinc-950">#${idx + 1}</span>
-                  <h2 class="text-base sm:text-lg font-extrabold text-white leading-tight">${escapeHtml(f.optionName)}</h2>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-                  <span class="font-semibold text-white">${escapeHtml(f.airlineSummary)}</span>
-                  <span class="text-zinc-600">•</span>
-                  <span>${escapeHtml(fmtDate(f.outboundDate))} → ${escapeHtml(fmtDate(f.returnDate))}</span>
-                  <span class="text-zinc-600">•</span>
-                  <span class="text-zinc-400">Lands SYD ${escapeHtml(fmtDate(f.landSydDate))}</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                  ${ticketBadge}
-                  <span class="inline-flex items-center rounded-full bg-violet-500/15 border border-violet-500/40 px-2.5 py-0.5 text-[11px] font-bold text-violet-300">🗓 ${escapeHtml(stayLabel)}</span>
-                  <span class="inline-flex items-center rounded-full bg-zinc-800 border border-zinc-700 px-2 py-0.5 text-[11px] font-semibold text-zinc-200">Total ${escapeHtml(fmtMins(m.totalDoorToDoorMins))}</span>
-                  <span class="inline-flex items-center rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-300">Layovers ${escapeHtml(fmtMins(m.totalLayoverMins))}</span>
-                </div>
-              </div>
-
-              <!-- Price -->
-              <div class="shrink-0 text-left sm:text-right">
-                <div class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">${escapeHtml(fmtAUD(f.totalFare))}</div>
-                <div class="text-xs font-bold text-emerald-400">${escapeHtml(fmtAUD(f.perPerson || (f.totalFare / 4)))} / pp return</div>
-                <div class="text-[11px] text-zinc-500 mt-0.5">Checked ${escapeHtml(f.lastChecked || '—')}</div>
-              </div>
-            </div>
-
-            ${f.priceBreakdown ? `
-              <div class="rounded-lg bg-zinc-900 border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300">
-                <span class="font-semibold text-zinc-400">Breakdown:</span> ${escapeHtml(f.priceBreakdown)}
-              </div>
-            ` : ''}
-
-            <!-- Going & Return full timelines -->
-            <div class="space-y-2.5">
-              ${renderLegTimeline('GOING', f.outLegDetails, f.outLayoverDetails, f.outTotalFlight, f.outTotalLayover, f.outDoorToDoor)}
-              ${renderLegTimeline('RETURN', f.retLegDetails, f.retLayoverDetails, f.retTotalFlight, f.retTotalLayover, f.retDoorToDoor)}
-            </div>
-
-            <!-- Notes & Source -->
-            ${f.notes ? `
-              <div class="rounded-lg bg-zinc-900/70 border border-zinc-800 px-3 py-2 text-xs text-zinc-300 leading-relaxed">
-                <span class="font-semibold text-zinc-400">Notes:</span> ${escapeHtml(f.notes)}
-              </div>
-            ` : ''}
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <span class="text-[11px] text-zinc-500">4 adults · Economy · Excl. AI / IX / I5</span>
-              ${linkHtml}
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function getSortedHistoryFlights(rows) {
-      const map = new Map();
-      rows.forEach(r => {
-        const opt = r.option || 'Tracked Flight';
-        const existing = map.get(opt);
-        const total = Number(r.total) || 0;
-        if (!existing) {
-          map.set(opt, {
-            option: opt,
-            minFare: total > 0 ? total : Infinity,
-            latestFare: total,
-            oldestDate: r.date || '9999-99-99',
-            latestDate: r.date || '',
-            count: 1
-          });
-        } else {
-          if (total > 0 && total < existing.minFare) existing.minFare = total;
-          existing.latestFare = total;
-          if (r.date && r.date < existing.oldestDate) existing.oldestDate = r.date;
-          if (r.date && r.date > existing.latestDate) existing.latestDate = r.date;
-          existing.count += 1;
-        }
-      });
-
-      // Cheapest fare on top; if tied, oldest on bottom (so newer/higher-priority stays up, older goes down)
-      return [...map.values()].sort((a, b) => {
-        if (a.minFare !== b.minFare) return a.minFare - b.minFare;
-        return b.oldestDate.localeCompare(a.oldestDate);
-      });
-    }
-
-    function visibleHistoryOptions(all) {
-      if (state.isolatedHistoryOption) return [state.isolatedHistoryOption];
-      return all.filter(x => !state.hiddenHistoryOptions.includes(x));
-    }
-
-    function showOnlyHistory(opt, all) {
-      state.isolatedHistoryOption = opt;
-      state.hiddenHistoryOptions = all.filter(x => x !== opt);
-    }
-
-    function showAllHistory() {
-      state.isolatedHistoryOption = null;
-      state.hiddenHistoryOptions = [];
-    }
-
-    // Tap: cross off / bring back. Double tap: keep only this one.
-    // Tapping the only one left brings everything back.
-    function tapHistoryOption(opt, all) {
-      const now = Date.now();
-      const last = state.lastChipTap;
-      const visible = visibleHistoryOptions(all);
-      const wasSolo = all.length > 1 && visible.length === 1 && visible[0] === opt;
-
-      if (last.option === opt && now - last.time < 350) {
-        state.lastChipTap = { option: null, time: 0 };
-        if (last.wasSolo) showAllHistory();
-        else showOnlyHistory(opt, all);
-      } else {
-        state.lastChipTap = { option: opt, time: now, wasSolo };
-        if (wasSolo || all.length === 1 && !visible.length) {
-          showAllHistory();
-        } else {
-          const hidden = new Set(all.filter(x => !visible.includes(x)));
-          if (hidden.has(opt)) hidden.delete(opt);
-          else hidden.add(opt);
-          state.isolatedHistoryOption = null;
-          state.hiddenHistoryOptions = [...hidden];
-        }
-      }
-      renderHistory();
-    }
-
-    function renderHistory() {
-      const tbody = document.getElementById('historyRows');
-      const readout = document.getElementById('scrubReadout');
-      const chipsWrap = document.getElementById('historyFlightChips');
-      const restoreBtn = document.getElementById('restoreAllHistoryBtn');
-
-      const allSortedRows = [...state.history].sort((a, b) => a.date.localeCompare(b.date));
-      const allFlights = getSortedHistoryFlights(allSortedRows);
-      const allOptionNames = new Set(allFlights.map(f => f.option));
-
-      // Clean up stale isolated option if no longer in data
-      if (state.isolatedHistoryOption && !allOptionNames.has(state.isolatedHistoryOption)) {
-        state.isolatedHistoryOption = null;
-      }
-
-      const hiddenSet = new Set(state.hiddenHistoryOptions || []);
-      const isIsolated = Boolean(state.isolatedHistoryOption);
-
-      const visibleFlights = allFlights.filter(f => {
-        if (isIsolated) return f.option === state.isolatedHistoryOption;
-        return !hiddenSet.has(f.option);
-      });
-      const visibleSet = new Set(visibleFlights.map(f => f.option));
-      const rows = allSortedRows.filter(r => visibleSet.has(r.option || 'Tracked Flight'));
-
-      const hiddenCount = isIsolated
-        ? Math.max(0, allFlights.length - 1)
-        : allFlights.filter(f => hiddenSet.has(f.option)).length;
-
-      if (restoreBtn) {
-        restoreBtn.classList.toggle('hidden', hiddenCount === 0);
-        restoreBtn.textContent = isIsolated
-          ? `Show All Flights (${hiddenCount} hidden)`
-          : `Restore All Flights (${hiddenCount} hidden)`;
-      }
-
-      const bannerEl = document.getElementById('historyFilterBanner');
-      if (bannerEl) {
-        if (isIsolated) {
-          bannerEl.classList.remove('hidden');
-          bannerEl.innerHTML = `<span>Isolated: <strong>${escapeHtml(state.isolatedHistoryOption)}</strong> (showing 1 of ${allFlights.length} on chart)</span><button type="button" id="bannerRestoreBtn" class="underline font-bold text-emerald-300">Show all</button>`;
-          const bRest = document.getElementById('bannerRestoreBtn');
-          if (bRest) bRest.onclick = () => {
-            state.isolatedHistoryOption = null;
-            state.hiddenHistoryOptions = [];
-            renderHistory();
-          };
-        } else if (hiddenCount > 0) {
-          bannerEl.classList.remove('hidden');
-          bannerEl.innerHTML = `<span>Hidden ${hiddenCount} of ${allFlights.length} flights from chart</span><button type="button" id="bannerRestoreBtn" class="underline font-bold text-emerald-300">Show all</button>`;
-          const bRest = document.getElementById('bannerRestoreBtn');
-          if (bRest) bRest.onclick = () => {
-            state.isolatedHistoryOption = null;
-            state.hiddenHistoryOptions = [];
-            renderHistory();
-          };
-        } else {
-          bannerEl.classList.add('hidden');
-          bannerEl.innerHTML = '';
-        }
-      }
-
-      if (chipsWrap) {
-        if (!allFlights.length) {
-          chipsWrap.innerHTML = `<div class="text-xs text-zinc-500">No flights in history.</div>`;
-        } else {
-          chipsWrap.innerHTML = allFlights.map((f, idx) => {
-            const color = HISTORY_PALETTE[idx % HISTORY_PALETTE.length];
-            const isThisIsolated = isIsolated && state.isolatedHistoryOption === f.option;
-            const isHidden = !visibleSet.has(f.option);
-            const fareTxt = Number.isFinite(f.minFare) ? fmtAUD(f.minFare) : '—';
-            const oldestTxt = f.oldestDate === '9999-99-99' ? '—' : f.oldestDate;
-            return `
-              <div
-                data-history-index="${idx}"
-                class="history-flight-row w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs transition select-none cursor-pointer touch-manipulation ${
-                  isThisIsolated
-                    ? 'bg-emerald-950/60 border-emerald-500 text-emerald-200'
-                    : (isHidden
-                      ? 'bg-zinc-950/60 border-zinc-800 text-zinc-500 opacity-60'
-                      : 'bg-zinc-900 border-zinc-700 text-zinc-100')
-                }"
-              >
-                <div class="min-w-0 flex items-center gap-2 flex-1 cursor-pointer" data-action="toggle">
-                  <span class="h-3 w-3 rounded-full shrink-0 border border-white/20" style="background:${color}"></span>
-                  <span class="inline-flex h-5 min-w-[20px] items-center justify-center rounded bg-zinc-800 px-1 text-[10px] font-extrabold text-zinc-300">#${idx + 1}</span>
-                  <span class="font-semibold truncate ${isHidden ? 'line-through' : ''}">${escapeHtml(f.option)}</span>
-                </div>
-                <div class="shrink-0 flex items-center gap-1.5">
-                  <span class="text-[10px] text-zinc-400 hidden sm:inline">oldest ${escapeHtml(oldestTxt)}</span>
-                  <span class="font-bold text-emerald-400 mr-1">${escapeHtml(fareTxt)}</span>
-                  <button
-                    type="button"
-                    data-action="isolate"
-                    class="rounded-md border px-2 py-0.5 text-[10px] font-bold transition ${
-                      isThisIsolated
-                        ? 'bg-emerald-500 text-zinc-950 border-emerald-400'
-                        : 'bg-zinc-800 hover:bg-emerald-900/60 border-zinc-600 text-emerald-300'
-                    }"
-                  >${isThisIsolated ? 'All' : 'Only'}</button>
-                  <button
-                    type="button"
-                    data-action="toggle"
-                    class="rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 px-2 py-0.5 text-[10px] font-semibold text-zinc-200"
-                  >${isHidden ? 'Show' : 'Remove'}</button>
-                </div>
-              </div>
-            `;
-          }).join('');
-
-          chipsWrap.onclick = (e) => {
-            const row = e.target.closest('.history-flight-row');
-            if (!row) return;
-            const flight = allFlights[Number(row.dataset.historyIndex)];
-            if (!flight) return;
-            const all = allFlights.map(x => x.option);
-
-            if (e.target.closest('[data-action="isolate"]')) {
-              state.lastChipTap = { option: null, time: 0 };
-              if (state.isolatedHistoryOption === flight.option) showAllHistory();
-              else showOnlyHistory(flight.option, all);
-              renderHistory();
-              return;
-            }
-            tapHistoryOption(flight.option, all);
-          };
-        }
-      }
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-zinc-500">No history entries shown. Click "Restore All Flights" to bring them back.</td></tr>`;
-        readout.textContent = 'No data';
-        if (state.chart) {
-          state.chart.destroy();
-          state.chart = null;
-        }
-        return;
-      }
-
-      tbody.innerHTML = [...rows].reverse().map(r => `
-        <tr>
-          <td class="py-2 pr-3 text-zinc-300 whitespace-nowrap">${escapeHtml(r.date)}</td>
-          <td class="py-2 pr-3 text-zinc-200">${escapeHtml(r.option)}</td>
-          <td class="py-2 pr-3 text-right font-bold text-white whitespace-nowrap">${escapeHtml(fmtAUD(r.total))}</td>
-          <td class="py-2 text-right font-semibold text-emerald-400 whitespace-nowrap">${escapeHtml(fmtAUD(r.perPax || (r.total / 4)))}</td>
-        </tr>
-      `).join('');
-
-      const latest = rows[rows.length - 1];
-      readout.textContent = `${latest.date}: ${fmtAUD(latest.total)}`;
-
-      const ctx = document.getElementById('historyChart').getContext('2d');
-      if (state.chart) state.chart.destroy();
-
-      const dates = [...new Set(rows.map(r => r.date))].sort();
-      const colorByOption = new Map(allFlights.map((f, i) => [f.option, HISTORY_PALETTE[i % HISTORY_PALETTE.length]]));
-      const options = allFlights.map(f => f.option);
-
-      const datasets = options.map((opt) => {
-        const col = colorByOption.get(opt) || '#10b981';
-        return {
-          label: opt,
-          hidden: !visibleSet.has(opt),
-          data: dates.map(d => {
-            const match = rows.find(r => r.date === d && r.option === opt);
-            return match ? match.total : null;
-          }),
-          borderColor: col,
-          backgroundColor: col,
-          borderWidth: 2.5,
-          pointRadius: 5,
-          pointHoverRadius: 7,
-          spanGaps: true,
-          tension: 0.25
-        };
-      });
-
-      const crosshairPlugin = {
-        id: 'crosshair',
-        afterDraw(chart) {
-          if (chart.tooltip && chart.tooltip._active && chart.tooltip._active.length) {
-            const x = chart.tooltip._active[0].element.x;
-            const yAxis = chart.scales.y;
-            const c = chart.ctx;
-            c.save();
-            c.beginPath();
-            c.moveTo(x, yAxis.top);
-            c.lineTo(x, yAxis.bottom);
-            c.lineWidth = 1;
-            c.strokeStyle = 'rgba(244, 244, 245, 0.35)';
-            c.setLineDash([4, 4]);
-            c.stroke();
-            c.restore();
-          }
-        }
-      };
-
-      state.chart = new Chart(ctx, {
-        type: 'line',
-        data: { labels: dates, datasets },
-        plugins: [crosshairPlugin],
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          onHover: (_e, elements) => {
-            if (elements && elements.length) {
-              const idx = elements[0].index;
-              const dsIdx = elements[0].datasetIndex;
-              const val = datasets[dsIdx].data[idx];
-              if (val != null) {
-                readout.textContent = `${dates[idx]}: ${fmtAUD(val)}`;
-              }
-            }
-          },
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: { color: '#d4d4d8', boxWidth: 10, usePointStyle: true, font: { size: 11 } },
-              onClick: (_e, legendItem) => {
-                if (legendItem.text) tapHistoryOption(legendItem.text, allFlights.map(x => x.option));
-              }
-            },
-            tooltip: {
-              backgroundColor: '#18181b',
-              borderColor: '#3f3f46',
-              borderWidth: 1,
-              titleColor: '#ffffff',
-              bodyColor: '#d4d4d8',
-              callbacks: {
-                label: (ctx) => `${ctx.dataset.label}: ${fmtAUD(ctx.parsed.y)}`
-              }
-            }
-          },
-          scales: {
-            x: {
-              ticks: { color: '#a1a1aa', font: { size: 11 } },
-              grid: { color: 'rgba(63,63,70,0.35)' }
-            },
-            y: {
-              ticks: {
-                color: '#a1a1aa',
-                font: { size: 11 },
-                callback: (v) => 'A$' + Number(v).toLocaleString('en-AU')
-              },
-              grid: { color: 'rgba(63,63,70,0.35)' }
-            }
-          }
-        }
-      });
-    }
-
-    function mapSheetRows(rows) {
-      if (rows.length < 2) return [];
-      const headers = rows[0].map(h => h.toLowerCase().trim());
-      const col = (name) => headers.findIndex(h => h.includes(name.toLowerCase()));
-      const idx = {
-        optionName: col('option name'),
-        ticketType: col('ticket type'),
-        outboundDate: col('outbound date'),
-        returnDate: col('return date'),
-        landSydDate: col('land syd date'),
-        airlineSummary: col('airline summary'),
-        totalFare: col('total fare'),
-        perPerson: col('per person'),
-        priceBreakdown: col('price breakdown'),
-        outLegDetails: col('out: leg details'),
-        outLayoverDetails: col('out: layover details'),
-        outTotalFlight: col('out: total flight time'),
-        outTotalLayover: col('out: total layover time'),
-        outDoorToDoor: col('out: total door-to-door'),
-        retLegDetails: col('ret: leg details'),
-        retLayoverDetails: col('ret: layover details'),
-        retTotalFlight: col('ret: total flight time'),
-        retTotalLayover: col('ret: total layover time'),
-        retDoorToDoor: col('ret: total door-to-door'),
-        notes: col('notes'),
-        sourceUrl: col('source url'),
-        lastChecked: col('last checked')
-      };
-      const get = (r, k) => (idx[k] >= 0 ? (r[idx[k]] || '') : '');
-      return rows.slice(1)
-        .filter(r => get(r, 'optionName'))
-        .map(r => {
-          const totalFare = parseNum(get(r, 'totalFare'));
-          const perPerson = parseNum(get(r, 'perPerson')) || (totalFare ? Math.round(totalFare / 4) : 0);
-          return {
-            optionName: get(r, 'optionName'),
-            ticketType: get(r, 'ticketType'),
-            outboundDate: get(r, 'outboundDate'),
-            returnDate: get(r, 'returnDate'),
-            landSydDate: get(r, 'landSydDate'),
-            airlineSummary: get(r, 'airlineSummary'),
-            totalFare,
-            perPerson,
-            priceBreakdown: get(r, 'priceBreakdown'),
-            outLegDetails: get(r, 'outLegDetails'),
-            outLayoverDetails: get(r, 'outLayoverDetails'),
-            outTotalFlight: get(r, 'outTotalFlight'),
-            outTotalLayover: get(r, 'outTotalLayover'),
-            outDoorToDoor: get(r, 'outDoorToDoor'),
-            retLegDetails: get(r, 'retLegDetails'),
-            retLayoverDetails: get(r, 'retLayoverDetails'),
-            retTotalFlight: get(r, 'retTotalFlight'),
-            retTotalLayover: get(r, 'retTotalLayover'),
-            retDoorToDoor: get(r, 'retDoorToDoor'),
-            notes: get(r, 'notes'),
-            sourceUrl: get(r, 'sourceUrl'),
-            lastChecked: get(r, 'lastChecked')
-          };
-        });
-    }
-
-    function mapHistoryRows(rows) {
-      if (rows.length < 2) return [];
-      const headers = rows[0].map(h => h.toLowerCase().trim());
-      const dateIdx = headers.findIndex(h => h.includes('date'));
-      const optIdx = headers.findIndex(h => h.includes('option') || h.includes('route'));
-      const totalIdx = headers.findIndex(h => h.includes('total'));
-      const ppIdx = headers.findIndex(h => h.includes('per person') || h.includes('per pax'));
-      return rows.slice(1)
-        .filter(r => r[dateIdx] && parseNum(r[totalIdx]) > 0)
-        .map(r => {
-          const total = parseNum(r[totalIdx]);
-          return {
-            date: r[dateIdx] || '',
-            option: optIdx >= 0 ? (r[optIdx] || 'Tracked Flight') : 'Tracked Flight',
-            total,
-            perPax: ppIdx >= 0 && parseNum(r[ppIdx]) > 0 ? parseNum(r[ppIdx]) : Math.round(total / 4)
-          };
-        });
-    }
-
-    async function syncSheet() {
-      const dot = document.getElementById('statusDot');
-      const txt = document.getElementById('statusText');
-      const lbl = document.getElementById('syncLabel');
-      const icon = document.getElementById('syncIcon');
-
-      lbl.textContent = 'Syncing…';
-      icon.classList.add('animate-spin');
-      dot.className = 'h-2 w-2 rounded-full bg-amber-400 shrink-0';
-
-      try {
-        const [faresRes, histRes] = await Promise.all([
-          fetch(FARES_CSV_URL + '&t=' + Date.now()),
-          fetch(HISTORY_CSV_URL + '&t=' + Date.now())
-        ]);
-        if (!faresRes.ok) throw new Error('Sheet fetch failed');
-        const faresCsv = await faresRes.text();
-        const parsedFlights = mapSheetRows(parseCSV(faresCsv));
-        if (parsedFlights.length) state.flights = parsedFlights;
-
-        if (histRes.ok) {
-          const histCsv = await histRes.text();
-          const parsedHist = mapHistoryRows(parseCSV(histCsv));
-          if (parsedHist.length) state.history = parsedHist;
-        }
-
-        renderFlights();
-        if (!document.getElementById('viewHistory').classList.contains('hidden')) {
-          renderHistory();
-        }
-        dot.className = 'h-2 w-2 rounded-full bg-emerald-400 shrink-0';
-        const stamp = new Date().toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit' });
-        txt.textContent = `Live synced from Sheet · ${stamp}`;
-      } catch (err) {
-        dot.className = 'h-2 w-2 rounded-full bg-zinc-400 shrink-0';
-        txt.textContent = 'Using embedded snapshot (2026-12-22)';
-      } finally {
-        lbl.textContent = 'Sync Sheet';
-        icon.classList.remove('animate-spin');
-      }
-    }
-
-    function switchTab(tab) {
-      const isBoard = tab === 'board';
-      document.getElementById('viewBoard').classList.toggle('hidden', !isBoard);
-      document.getElementById('viewHistory').classList.toggle('hidden', isBoard);
-
-      const bBtn = document.getElementById('tabBoard');
-      const hBtn = document.getElementById('tabHistory');
-      bBtn.className = `tab-btn rounded-xl py-2.5 text-sm font-bold ${isBoard ? 'tab-active' : 'tab-inactive'}`;
-      hBtn.className = `tab-btn rounded-xl py-2.5 text-sm font-bold ${!isBoard ? 'tab-active' : 'tab-inactive'}`;
-      bBtn.setAttribute('aria-selected', String(isBoard));
-      hBtn.setAttribute('aria-selected', String(!isBoard));
-
-      if (!isBoard) renderHistory();
-    }
-
-    document.querySelectorAll('.sort-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const key = btn.dataset.sort;
-        if (state.sortBy === key) {
-          state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
-        } else {
-          state.sortBy = key;
-          // Default stayDays to descending (most days in Lucknow first), others ascending
-          state.sortDir = key === 'stayDays' ? 'desc' : 'asc';
-        }
-        renderFlights();
-      });
-    });
-
-    document.getElementById('restoreAllHistoryBtn').addEventListener('click', () => {
-      state.hiddenHistoryOptions = [];
-      state.isolatedHistoryOption = null;
-      state.lastChipTap = { option: null, time: 0 };
-      renderHistory();
-    });
-
-    document.getElementById('tabBoard').addEventListener('click', () => switchTab('board'));
-    document.getElementById('tabHistory').addEventListener('click', () => switchTab('history'));
-    document.getElementById('syncBtn').addEventListener('click', syncSheet);
-
-    renderFlights();
-    syncSheet();
-  </script>
+<body>
+<main>
+<div class="row"><h1>Sydney to Lucknow, July 2027</h1><button id="refresh">Refresh</button></div>
+<div id="status" class="mute">Loading prices…</div>
+<div class="mute">Prices are for 4 adults in total, on separate tickets through Delhi unless stated.</div>
+<div class="bar" id="tabs"></div>
+<div id="view"></div>
+<p class="mute">Before booking, confirm price, baggage and refund rules on the airline’s site.</p>
+</main>
+<script>
+const URL_="https://script.google.com/macros/s/AKfycbyero2394Z9y8rxF7qa2Nr3YT-vW_5FJpp-_O9adC2WZJoqEndxoEkbCE_GB7avJ2Hv/exec";
+const NAMES={SQ:"Singapore",MH:"Malaysia","6E":"IndiGo",TG:"Thai",CX:"Cathay",QF:"Qantas",UL:"SriLankan",VN:"Vietnam",EK:"Emirates",QR:"Qatar",EY:"Etihad",TR:"Scoot",VJ:"VietJet",AK:"AirAsia",D7:"AirAsia X",VA:"Virgin",JQ:"Jetstar",CZ:"China Southern",MU:"China Eastern",TK:"Turkish"};
+const SORTS={fare:"Fare",time:"Total time",lay:"Layover",stay:"Days in Lucknow"};
+let data,tab="board",sort="fare",shown=null,logN=20,chart,open=new Set();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money=n=>"A$"+Math.round(n).toLocaleString("en-AU");
+const ms=s=>Date.parse(s.replace(" ","T")+(s.length>10?":00Z":"T00:00:00Z"));
+const fmt=(s,o)=>new Date(ms(s)).toLocaleDateString("en-AU",{timeZone:"UTC",...o});
+const day=s=>fmt(s,{weekday:"short",day:"numeric",month:"short"}).replace(",","");
+const dm=s=>fmt(s,{day:"numeric",month:"short"});
+const clock=s=>s.slice(11,16);
+const dur=m=>Math.floor(m/60)+"h "+String(Math.round(m%60)).padStart(2,"0")+"m";
+const plus=(a,b)=>{const n=(ms(b.slice(0,10))-ms(a.slice(0,10)))/864e5;return n?"+"+n:""};
+const air=segs=>[...new Set(segs.map(s=>NAMES[s[0].slice(0,2)]||s[0].slice(0,2)))].join(" + ");
+const lays=segs=>segs.slice(1).map((s,i)=>({at:s[1],m:(ms(s[3])-ms(segs[i][4]))/6e4}));
+const stay=f=>(ms(f.retSegs[0][3].slice(0,10))-ms(f.outSegs.at(-1)[4].slice(0,10)))/864e5;
+const layTotal=f=>[...lays(f.outSegs),...lays(f.retSegs)].reduce((a,l)=>a+l.m,0);
+const flights=()=>data.flights.filter(f=>f.price&&f.outSegs);
+const key={fare:f=>f.price,time:f=>f.outMins+f.retMins,lay:layTotal,stay:f=>-stay(f)};
+const label=f=>`${air(f.outSegs.slice(0,1))} ${f.outSegs[0][0]}, ${dm(f.out)} to ${dm(f.ret)}`;
+const hist=id=>data.history[id]||[];
+const stamp=s=>dm(s.slice(0,10))+" at "+s.slice(11,16);
+
+function direction(name,segs,mins){
+ const a=segs[0],b=segs.at(-1);
+ return `<div class="dir"><div class="row"><b>${name} ${day(a[3])}</b><span class="mute">${dur(mins)} total</span></div>
+ <div class="times">${a[1]} ${clock(a[3])} to ${b[2]} ${clock(b[4])}<sup>${plus(a[3],b[4])}</sup></div>
+ <div class="mute">Layovers: ${lays(segs).map(l=>l.at+" "+dur(l.m)).join(", ")||"none"}</div></div>`}
+const legs=(title,segs)=>`<h3>${title}</h3>`+segs.map(s=>`<div class="leg"><span>${esc(s[0])} ${s[1]} to ${s[2]}</span><span>${day(s[3])} ${clock(s[3])} to ${clock(s[4])}<sup>${plus(s[3],s[4])}</sup></span></div>`).join("");
+
+function card(f,best){
+ const alt=data.alts[f.out+"|"+f.ret],d=f.prev?f.price-f.prev:null;
+ const change=d===null?"First check":d===0?"No change":(d<0?"Down ":"Up ")+money(Math.abs(d));
+ const flags=[];
+ if(f.misses)flags.push("Not found in the latest check, price may be out of date");
+ if(f.timeChanged)flags.push("Flight times changed");
+ if(f.checked&&data.meta.checked&&f.checked.slice(0,10)<data.meta.checked.slice(0,10))flags.push("Last priced "+dm(f.checked.slice(0,10)));
+ let altLine="No alternative found for these dates",altMore="";
+ if(alt){const g=alt.price-f.price;
+  altLine=`Cheapest alternative ${money(alt.price)}, <span class="${g<0?"good":""}">${g?money(Math.abs(g))+(g<0?" less":" more"):"same price"}</span>`;
+  altMore=`<h3>Alternative: ${esc(air([...alt.outSegs,...alt.retSegs]))}, ${esc(alt.type.toLowerCase())}</h3><div class="mute">Checked ${stamp(alt.checked)}</div>`+legs("Alternative going",alt.outSegs)+legs("Alternative return",alt.retSegs)}
+ return `<details class="card${best?" best":""}" data-id="${esc(f.id)}"${open.has(f.id)?" open":""}><summary>
+ <div class="row"><span class="price">${money(f.price)}</span><span class="${d<0?"good":d>0?"bad":"mute"}">${change}</span></div>
+ <div><b>${esc(air([...f.outSegs,...f.retSegs]))}</b></div>
+ <div class="mute">${day(f.out)} to ${day(f.ret)}, ${stay(f)} days in Lucknow</div>
+ ${direction("Going",f.outSegs,f.outMins)}${direction("Return",f.retSegs,f.retMins)}
+ <div class="dir mute">${altLine}</div>${flags.map(x=>`<div class="warn">⚠ ${x}</div>`).join("")}</summary>
+ ${legs("Going flights",f.outSegs)}${legs("Return flights",f.retSegs)}${altMore}
+ <h3>Price history</h3>${hist(f.id).map(h=>`<div class="leg"><span>${dm(h[0])}</span><span>${money(h[1])}</span></div>`).join("")||'<div class="mute">None yet</div>'}</details>`}
+
+function board(){
+ const list=flights().sort((a,b)=>key[sort](a)-key[sort](b)||a.price-b.price),min=Math.min(...list.map(f=>f.price));
+ $("view").innerHTML=`<div class="bar">${Object.entries(SORTS).map(([k,v])=>`<button data-sort="${k}" class="${k===sort?"on":""}">${v}</button>`).join("")}</div>`+list.map(f=>card(f,f.price===min)).join("");
+ $("view").querySelectorAll("details").forEach(d=>d.ontoggle=()=>d.open?open.add(d.dataset.id):open.delete(d.dataset.id))}
+
+function history_(){
+ const all=flights().filter(f=>hist(f.id).length).sort((a,b)=>a.price-b.price);
+ shown=shown||new Set(all.slice(0,5).map(f=>f.id));
+ const color=i=>`hsl(${(150+i*67)%360} 75% 60%)`,on=all.filter(f=>shown.has(f.id));
+ const log=on.flatMap(f=>hist(f.id).map(h=>({d:h[0],p:h[1],f}))).sort((a,b)=>b.d.localeCompare(a.d)||a.p-b.p);
+ $("view").innerHTML=`<div class="card"><b>Price over time</b><div style="height:260px"><canvas id="c"></canvas></div></div>
+ <div class="card"><div class="row"><b>${on.length} of ${all.length} on the chart</b><span><button data-set="top">Top 5</button> <button data-set="all">Show all</button></span></div>
+ ${all.map((f,i)=>`<div class="chip${shown.has(f.id)?"":" off"}"><span class="dot" style="background:${color(i)}"></span><button data-flip="${esc(f.id)}"><span>${esc(label(f))}</span><span>${money(f.price)}</span></button><button data-only="${esc(f.id)}">Only</button></div>`).join("")}</div>
+ <div class="card"><b>History log</b><table>${log.slice(0,logN).map(r=>`<tr><td>${dm(r.d)}</td><td>${esc(label(r.f))}</td><td><b>${money(r.p)}</b><div class="mute">${money(r.p/4)} each</div></td></tr>`).join("")}</table>${log.length>logN?'<button data-more="1">Show more</button>':""}</div>`;
+ chart&&chart.destroy();
+ if(!window.Chart){$("c").parentNode.textContent="The chart could not load. The log below still works.";return}
+ const days=[...new Set(on.flatMap(f=>hist(f.id).map(h=>h[0])))].sort();
+ chart=new Chart($("c"),{type:"line",data:{labels:days.map(dm),datasets:on.map(f=>{const m=new Map(hist(f.id)),c=color(all.indexOf(f));
+  return{label:label(f),data:days.map(d=>m.get(d)??null),borderColor:c,backgroundColor:c,spanGaps:true,pointRadius:4}})},
+  options:{maintainAspectRatio:false,animation:false,interaction:{mode:"nearest",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:x=>x.dataset.label+": "+money(x.parsed.y)}}},
+  scales:{x:{ticks:{color:"#a1a1aa"}},y:{ticks:{color:"#a1a1aa",callback:v=>money(v)},grid:{color:"#2f2f35"}}}}})}
+
+function render(){
+ $("tabs").innerHTML=[["board","Flights"],["history","Price History"]].map(([k,v])=>`<button data-tab="${k}" class="${k===tab?"on":""}">${v}</button>`).join("");
+ if(data)tab==="board"?board():history_()}
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(b.id==="refresh")return load();
+ if(d.tab)tab=d.tab;else if(d.sort)sort=d.sort;else if(d.more)logN+=20;
+ else if(d.only){shown=new Set([d.only]);logN=20}
+ else if(d.flip){shown.has(d.flip)?shown.delete(d.flip):shown.add(d.flip);logN=20}
+ else if(d.set){shown=d.set==="all"?new Set(flights().map(f=>f.id)):null;logN=20}
+ else return;
+ render()});
+
+function status(offline){
+ const m=data.meta||{},s=[m.checked?"Last checked "+stamp(m.checked):"Not checked yet"];
+ if(data.running)s.push("A check is in progress");
+ if(m.stale)s.push('<span class="warn">⚠ Prices are out of date: '+esc((m.errors||[])[0]||"the latest check got no prices")+"</span>");
+ if(offline)s.push('<span class="warn">⚠ Could not connect, showing the last saved prices</span>');
+ $("status").innerHTML=s.join(". ")}
+
+async function load(){
+ $("status").textContent="Loading prices…";
+ try{const j=await(await fetch(URL_,{cache:"no-store"})).json();if(!j.flights||!j.flights.length)throw 0;
+  data=j;try{localStorage.setItem("flightData",JSON.stringify(j))}catch(e){}status()}
+ catch(e){try{data=data||JSON.parse(localStorage.getItem("flightData"))}catch(x){}
+  if(data)status(true);else $("status").textContent="Could not load prices. Check your connection, then tap Refresh."}
+ render()}
+render();load();
+</script>
 </body>
 </html>
